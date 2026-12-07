@@ -174,6 +174,9 @@ def format_plan(goals, free, score, schedule, remaining):
         return f'{value // 60:02}:{value % 60:02}'
 
     output = ['ตารางอ่านหนังสือรายสัปดาห์']
+    output.append('\nสรุป (นาที)')
+    output += [f'{name} {goal-remaining[name]}/{goal} · ขาด {remaining[name]}' for name, goal in goals.items()]
+    output.append(f'ขาดรวม {score[0]} นาที · กิจกรรมหนักติดกัน {score[2]} คู่')
     for day, sessions in schedule.items():
         if not sessions:
             output.append(f'\n{day} · ไม่มีช่วงอ่าน')
@@ -189,9 +192,6 @@ def format_plan(goals, free, score, schedule, remaining):
                     output.append(f'พัก {start-last} นาที')
                 output.append(f'{name} {end-start} นาที')
             last = end
-    output.append('\nสรุป (นาที)')
-    output += [f'{name} {goal-remaining[name]}/{goal} · ขาด {remaining[name]}' for name, goal in goals.items()]
-    output.append(f'ขาดรวม {score[0]} นาที · กิจกรรมหนักติดกัน {score[2]} คู่')
     report = '\n'.join(output)
     if len(report) > 1900:
         sections = ['\n'.join(output[:1])]
@@ -222,35 +222,26 @@ def question(text, *labels):
 
 def form(user, text):
     text = text.strip()
-    if text in ('สร้างตาราง', 'เริ่ม', 'เริ่มจัดตาราง') and user:
+    if text in ('เริ่มจัดแผนสัปดาห์นี้', 'เริ่ม', 'เริ่มจัดตาราง') and user:
         drafts[user] = {'step': 'subject', 'goals': {}, 'times': {}}
     d = drafts.get(user)
     if not d or '\n' in text:
         result = reply_text(text)
         return [{'type': 'text', 'text': s} for s in (result if isinstance(result, list) else [result])]
     step = d['step']
-    if text in ('สร้างตาราง','เริ่ม','เริ่มจัดตาราง','เพิ่มวิชา'):
+    if text in ('เริ่มจัดแผนสัปดาห์นี้','เริ่ม','เริ่มจัดตาราง','เพิ่มวิชา'):
         d['step'] = 'subject'
         return question('เลือกหรือพิมพ์ชื่อวิชา', 'คณิต', 'ฟิสิกส์', 'อังกฤษ', 'ไทย', 'เคมี', 'ชีวะ')
     if step == 'subject':
         if not 1 <= len(text) <= 30:
             return question('พิมพ์ชื่อวิชา 1–30 ตัวอักษร')
         d.update(name=text, step='amount')
-        return question(f'{text} ตั้งเป้าเท่าไรต่อสัปดาห์? พิมพ์จำนวนหรือกดเลือก', '1', '2', '3', '4', '5', '30', '60', '90')
+        return question(f'สัปดาห์นี้ต้องการอ่าน{text}กี่นาที? พิมพ์จำนวนเต็ม เช่น 90')
     if step == 'amount':
-        if not re.fullmatch(r'\d{1,5}(?:\.\d{1,2})?',text) or Fraction(text)<=0:
-            return question('กรอกจำนวนมากกว่า 0 เช่น 1.5 หรือ 90')
-        d.update(amount=text,step='unit')
-        return question('เลือกหน่วย','ชั่วโมง','นาที')
-    if step == 'unit':
-        if text not in ('ชั่วโมง','นาที'):
-            return question('เลือกหน่วย','ชั่วโมง','นาที')
-        minutes = Fraction(d['amount']) * (60 if text=='ชั่วโมง' else 1)
-        if minutes.denominator != 1 or minutes > 10080:
-            d['step']='amount'
-            return question('กรอกจำนวนใหม่ให้แปลงเป็นนาทีเต็มภายในหนึ่งสัปดาห์')
-        d.update(minutes=int(minutes),step='level')
-        return question('กิจกรรมนี้หนักหรือเบา?', 'หนัก','เบา')
+        if not re.fullmatch(r'[0-9]{1,5}', text) or not 1 <= int(text) <= 10080:
+            return question('กรอกเวลาเป็นจำนวนนาทีเต็มตั้งแต่ 1 ถึง 10080 เช่น 90')
+        d.update(minutes=int(text), step='level')
+        return question('วิชานี้หนักหรือเบา?', 'หนัก', 'เบา')
     if step == 'level':
         if text not in ('หนัก','เบา'):
             return question('เลือกระดับ','หนัก','เบา')
@@ -259,7 +250,7 @@ def form(user, text):
         return question(f"บันทึก {d['name']} {d['minutes']} นาที ({text})",'เพิ่มวิชา','เลือกวัน')
     if text == 'เลือกวัน' or (step=='range' and text=='บันทึกวันนี้'):
         d['step']='days'
-        return question('เลือกวันที่ต้องการกรอก วันที่เว้นไว้ถือว่าไม่ว่าง',*DAYS,'ดูสรุป')
+        return question('เลือกวันที่ต้องการกรอก วันที่เว้นไว้ถือว่าไม่ว่าง','ดูสรุป',*DAYS)
     if step=='days' and text in DAYS:
         d.update(day=text,step='range')
         return question(f'วัน{text} ว่างช่วงไหน? พิมพ์เวลา เช่น 09:00–11:00','วันนี้ไม่ว่าง')
@@ -268,7 +259,7 @@ def form(user, text):
         if text=='วันนี้ไม่ว่าง':
             periods.clear()
             d['step']='days'
-            return question('บันทึกว่าวันนี้ไม่ว่าง เลือกวันต่อไป',*DAYS,'ดูสรุป')
+            return question('บันทึกว่าวันนี้ไม่ว่าง เลือกวันต่อไป','ดูสรุป',*DAYS)
         if text=='เพิ่มอีกช่วง':
             return question('พิมพ์เวลาเริ่ม–จบ เช่น 19:00–21:00')
         try:
@@ -304,7 +295,7 @@ def send_replies(events, token):
         if not isinstance(reply_token, str) or not reply_token:
             continue
         if event.get('type') == 'follow':
-            messages = [{'type': 'text', 'text': 'ยินดีต้อนรับครับ! ถ้าเข้ามาครั้งแรก ให้พิมพ์ “สร้างตาราง” แล้วเลือกวิชา ตั้งเป้าหมาย และระบุเวลาว่างของคุณ บอตจะจัดตารางอ่านหนังสือประจำสัปดาห์ให้ครับ'}]
+            messages = [{'type': 'text', 'text': 'ยินดีต้อนรับครับ! ถ้าเข้ามาครั้งแรก ให้พิมพ์ “เริ่มจัดแผนสัปดาห์นี้” แล้วเลือกวิชา ตั้งเป้าหมาย และระบุเวลาว่างของคุณ บอตจะจัดตารางอ่านหนังสือประจำสัปดาห์ให้ครับ'}]
         elif event.get('type') == 'message':
             message = event.get('message', {})
             if not isinstance(message, dict) or message.get('type') != 'text' or not isinstance(message.get('text'), str):
