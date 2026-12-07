@@ -222,14 +222,14 @@ def question(text, *labels):
 
 def form(user, text):
     text = text.strip()
-    if text in ('เริ่ม', 'เริ่มจัดตาราง') and user:
+    if text in ('สร้างตาราง', 'เริ่ม', 'เริ่มจัดตาราง') and user:
         drafts[user] = {'step': 'subject', 'goals': {}, 'times': {}}
     d = drafts.get(user)
     if not d or '\n' in text:
         result = reply_text(text)
         return [{'type': 'text', 'text': s} for s in (result if isinstance(result, list) else [result])]
     step = d['step']
-    if text in ('เริ่ม','เริ่มจัดตาราง','เพิ่มวิชา'):
+    if text in ('สร้างตาราง','เริ่ม','เริ่มจัดตาราง','เพิ่มวิชา'):
         d['step'] = 'subject'
         return question('เลือกหรือพิมพ์ชื่อวิชา', 'คณิต', 'ฟิสิกส์', 'อังกฤษ', 'ไทย', 'เคมี', 'ชีวะ')
     if step == 'subject':
@@ -298,18 +298,23 @@ def form(user, text):
 
 def send_replies(events, token):
     for event in events:
-        if not isinstance(event, dict) or event.get('type') != 'message':
+        if not isinstance(event, dict):
             continue
-        message = event.get('message', {})
         reply_token = event.get('replyToken')
-        if (not isinstance(message, dict) or message.get('type') != 'text'
-                or not isinstance(message.get('text'), str) or not isinstance(reply_token, str)
-                or not reply_token):
+        if not isinstance(reply_token, str) or not reply_token:
             continue
-        source = event.get('source', {})
-        user = source.get('userId') if source.get('type') == 'user' else None
-        with form_lock:
-            messages = form(user, message['text'])
+        if event.get('type') == 'follow':
+            messages = [{'type': 'text', 'text': 'ยินดีต้อนรับครับ! ถ้าเข้ามาครั้งแรก ให้พิมพ์ “สร้างตาราง” แล้วเลือกวิชา ตั้งเป้าหมาย และระบุเวลาว่างของคุณ บอตจะจัดตารางอ่านหนังสือประจำสัปดาห์ให้ครับ'}]
+        elif event.get('type') == 'message':
+            message = event.get('message', {})
+            if not isinstance(message, dict) or message.get('type') != 'text' or not isinstance(message.get('text'), str):
+                continue
+            source = event.get('source', {})
+            user = source.get('userId') if source.get('type') == 'user' else None
+            with form_lock:
+                messages = form(user, message['text'])
+        else:
+            continue
         body = json.dumps({'replyToken': reply_token,
                            'messages': messages}).encode()
         request = Request('https://api.line.me/v2/bot/message/reply', data=body,
