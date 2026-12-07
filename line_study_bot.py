@@ -4,12 +4,19 @@ import base64
 import hashlib
 import hmac
 import json
+from collections import Counter, defaultdict
 import os
 import re
+import sqlite3
 import sys
+from contextlib import closing
+from datetime import datetime, time, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Event, Lock, Thread
+from urllib.error import HTTPError
+from uuid import uuid4
 from urllib.request import Request, urlopen
 
 DAYS = ('จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์')
@@ -157,7 +164,7 @@ def plan(goals, heavy, free, locks, rest, threshold):
     return best
 
 
-def reply_text(text):
+def reply_text(text, save=None):
     if text.strip().lower() in ('เริ่ม', 'ช่วยเหลือ', 'help', 'ตัวอย่าง'):
         return HELP
     try:
@@ -166,13 +173,15 @@ def reply_text(text):
     except ValueError as error:
         return f'{error}\n\n{HELP}'
 
-    return format_plan(goals, free, score, schedule, remaining)
+    result = format_plan(goals, free, score, schedule, remaining)
+    return save(result, free, schedule, goals, heavy, rest, threshold) if save else result
+
+
+def clock(value):
+    return f'{value // 60:02}:{value % 60:02}'
 
 
 def format_plan(goals, free, score, schedule, remaining):
-    def clock(value):
-        return f'{value // 60:02}:{value % 60:02}'
-
     output = ['ตารางอ่านหนังสือรายสัปดาห์']
     output.append('\nสรุป (นาที)')
     output += [f'{name} {goal-remaining[name]}/{goal} · ขาด {remaining[name]}' for name, goal in goals.items()]
@@ -207,8 +216,242 @@ def format_plan(goals, free, score, schedule, remaining):
 
 
 drafts = {}
-from threading import Lock
 form_lock = Lock()
+
+
+THAILAND = timezone(timedelta(hours=7))
+
+
+def week_start(now):
+    day = now.astimezone(THAILAND).date()
+    return day - timedelta(days=day.weekday())
+
+
+def morning_message(sessions, timed):
+    if not sessions:
+        return 'วันนี้ไม่มีช่วงอ่านหนังสือ'
+    if not timed:
+        return 'วันนี้มีเวลาอ่านตามแผน แต่ยังไม่ได้ระบุเวลาเริ่ม–จบ พิมพ์ “ตาราง” เพื่อดูรายละเอียด'
+    daily = 'ตารางอ่านหนังสือวันนี้\n' + '\n'.join(
+        f'{clock(start)}–{clock(end)} {name}' for name, start, end in sessions
+    )
+    if len(daily) > 1900:
+        return 'วันนี้มีช่วงอ่านหนังสือหลายช่วง พิมพ์ “ตาราง” เพื่อดูเวลาทั้งหมด'
+    return daily
+
+
+def session_message(name, start, end):
+    return f'อีก 10 นาทีถึงเวลาอ่าน{name}\n{clock(start)}–{clock(end)} น.'
+
+
+def reminders_for(monday, free, schedule, now, slots):
+    for index, day in enumerate(DAYS):
+        date = monday + timedelta(days=index)
+        midnight = datetime.combine(date, time(), THAILAND)
+        sessions = schedule[day]
+        timed = free.get(day, (False, []))[0]
+        morning = midnight + timedelta(hours=7)
+        daily = morning_message(sessions, timed)
+        if morning >= now:
+            yield morning, morning + timedelta(minutes=5), question(daily, 'บันทึกการอ่าน')
+        if not timed:
+            continue
+        for slot, (name, start, end) in zip(slots[day], sessions):
+            starts_at = midnight + timedelta(minutes=start)
+            due_at = starts_at - timedelta(minutes=10)
+            if due_at >= now:
+                yield due_at, min(due_at + timedelta(minutes=5), starts_at), slot_actions(session_message(name, start, end), slot)
+
+
+class ScheduleStore:
+    def __init__(self, path):
+        self.path = path
+        with closing(sqlite3.connect(path)) as db, db:
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS plans (
+                    user TEXT, week TEXT, report TEXT, PRIMARY KEY (user, week)
+                );
+                CREATE TABLE IF NOT EXISTS reminders (
+                    id TEXT PRIMARY KEY, user TEXT, week TEXT,
+                    due REAL, expires REAL, message TEXT
+                );
+                CREATE INDEX IF NOT EXISTS reminder_due ON reminders(due);
+                CREATE TABLE IF NOT EXISTS study_slots (
+                    id TEXT PRIMARY KEY, user TEXT, week TEXT, day INTEGER,
+                    subject TEXT, start INTEGER, end INTEGER, timed INTEGER,
+                    status TEXT DEFAULT 'planned', minutes INTEGER,
+                    logged_at TEXT
+                );
+                CREATE INDEX IF NOT EXISTS slots_user_week ON study_slots(user, week);
+                CREATE TABLE IF NOT EXISTS plan_settings (
+                    user TEXT, week TEXT, revision TEXT, settings TEXT,
+                    PRIMARY KEY (user, week)
+                );
+            """)
+            if 'preview' not in {column[1] for column in db.execute('PRAGMA table_info(plans)')}:
+                db.execute('ALTER TABLE plans ADD COLUMN preview TEXT')
+
+    def latest_plan_for_preview(self, user):
+        with closing(sqlite3.connect(self.path)) as db:
+            row = db.execute(
+                'SELECT week, preview FROM plans WHERE user = ? ORDER BY week DESC LIMIT 1', (user,)
+            ).fetchone()
+        if not row or row[1] is None:
+            return None
+        return datetime.fromisoformat(row[0]).replace(tzinfo=THAILAND), json.loads(row[1])
+
+    def save(self, user, report, free, schedule, now, settings=None):
+        monday = week_start(now)
+        week = monday.isoformat()
+        messages = [report] if isinstance(report, str) else list(report)
+        sunday = monday + timedelta(days=6)
+        prefix = f'สัปดาห์ {monday:%d/%m/%Y}–{sunday:%d/%m/%Y}\n'
+        if any(schedule[day] and not free[day][0] for day in free):
+            prefix += 'เตือนก่อนอ่านได้เฉพาะช่วงที่ระบุเวลาเริ่ม–จบ\n'
+        messages[0] = prefix + messages[0]
+        with closing(sqlite3.connect(self.path)) as db, db:
+            preview = {day: (free.get(day, (False, []))[0], schedule[day]) for day in DAYS}
+            db.execute('INSERT OR REPLACE INTO plans (user, week, report, preview) VALUES (?, ?, ?, ?)',
+                       (user, week, json.dumps(messages, ensure_ascii=False),
+                        json.dumps(preview, ensure_ascii=False)))
+            db.execute(
+                "DELETE FROM study_slots WHERE user = ? AND week = ? AND status = 'planned'",
+                (user, week),
+            )
+            slots = {}
+            for index, day in enumerate(DAYS):
+                timed, sessions = preview[day]
+                slots[day] = [uuid4().hex for _ in sessions]
+                db.executemany(
+                    'INSERT INTO study_slots (id, user, week, day, subject, start, end, timed) '
+                    'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                    [(slot, user, week, index, name, start, end, timed)
+                     for slot, (name, start, end) in zip(slots[day], sessions)],
+                )
+            db.execute('INSERT OR REPLACE INTO plan_settings VALUES (?, ?, ?, ?)',
+                       (user, week, uuid4().hex, json.dumps(settings, ensure_ascii=False)))
+            db.execute('DELETE FROM reminders WHERE user = ? AND week = ?', (user, week))
+            db.executemany('INSERT INTO reminders VALUES (?, ?, ?, ?, ?, ?)', (
+                (str(uuid4()), user, week, due.timestamp(), expiry.timestamp(), json.dumps(message, ensure_ascii=False))
+                for due, expiry, message in reminders_for(monday, free, schedule, now, slots)
+            ))
+        return messages
+
+    def read(self, user, now):
+        with closing(sqlite3.connect(self.path)) as db:
+            row = db.execute('SELECT report FROM plans WHERE user = ? AND week = ?',
+                             (user, week_start(now).isoformat())).fetchone()
+        return json.loads(row[0]) if row else []
+
+    def clear(self, user):
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute('DELETE FROM reminders WHERE user = ?', (user,))
+            db.execute('DELETE FROM plans WHERE user = ?', (user,))
+            db.execute("DELETE FROM study_slots WHERE user = ? AND status != 'read'", (user,))
+            db.execute('DELETE FROM plan_settings WHERE user = ?', (user,))
+
+    def settings(self, user, now):
+        with closing(sqlite3.connect(self.path)) as db:
+            row = db.execute(
+                'SELECT revision, settings FROM plan_settings WHERE user = ? AND week = ?',
+                (user, week_start(now).isoformat()),
+            ).fetchone()
+        return (row[0], json.loads(row[1])) if row else (None, None)
+
+    def pending_slots(self, user, now, day):
+        with closing(sqlite3.connect(self.path)) as db:
+            return db.execute(
+                "SELECT id, subject, start, end, timed FROM study_slots "
+                "WHERE user = ? AND week = ? AND day = ? AND status = 'planned' ORDER BY start",
+                (user, week_start(now).isoformat(), day),
+            ).fetchall()
+
+    def slot(self, user, slot_id, now):
+        with closing(sqlite3.connect(self.path)) as db:
+            return db.execute(
+                'SELECT subject, day, status FROM study_slots WHERE user = ? AND id = ? AND week = ?',
+                (user, slot_id, week_start(now).isoformat()),
+            ).fetchone()
+
+    def record(self, user, slot_id, now, status, minutes):
+        with closing(sqlite3.connect(self.path)) as db, db:
+            return db.execute(
+                'UPDATE study_slots SET status = ?, minutes = ?, logged_at = ? '
+                "WHERE user = ? AND id = ? AND week = ? AND status = 'planned'",
+                (status, minutes, now.isoformat(), user, slot_id, week_start(now).isoformat()),
+            ).rowcount == 1
+
+    def skipped_periods(self, user, now):
+        with closing(sqlite3.connect(self.path)) as db:
+            return db.execute(
+                "SELECT day, start, end FROM study_slots WHERE user = ? AND week = ? "
+                "AND status = 'skipped' AND timed = 1",
+                (user, week_start(now).isoformat()),
+            ).fetchall()
+
+    def progress(self, user, now):
+        with closing(sqlite3.connect(self.path)) as db:
+            return db.execute(
+                "SELECT day, subject, minutes FROM study_slots "
+                "WHERE user = ? AND week = ? AND status = 'read' ORDER BY logged_at",
+                (user, week_start(now).isoformat()),
+            ).fetchall()
+
+    def due(self, now):
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute('DELETE FROM reminders WHERE expires <= ?', (now.timestamp(),))
+            return db.execute(
+                'SELECT id FROM reminders WHERE due <= ? ORDER BY due', (now.timestamp(),)
+            ).fetchall()
+
+    def deliver(self, reminder_id, token, now):
+        with closing(sqlite3.connect(self.path)) as db, db:
+            row = db.execute(
+                'SELECT user, message FROM reminders WHERE id = ? AND expires > ?',
+                (reminder_id, now.timestamp())
+            ).fetchone()
+            if not row:
+                return
+            user, message = row
+            # Older queued entries contain plain text.
+            messages = json.loads(message) if message.startswith('[{') else question(message)
+            actions = messages[0].get('quickReply', {}).get('items', [])
+            for item in actions:
+                command = item['action']['text']
+                if command.startswith('อ่านแล้ว '):
+                    slot_id = command.split(' ', 1)[1]
+                    row = db.execute('SELECT status FROM study_slots WHERE user = ? AND id = ?',
+                                     (user, slot_id)).fetchone()
+                    if row is None or row[0] != 'planned':
+                        db.execute('DELETE FROM reminders WHERE id = ?', (reminder_id,))
+                        return
+            request = Request('https://api.line.me/v2/bot/message/push',
+                              data=json.dumps({'to': user, 'messages': messages}).encode(),
+                              headers={'Authorization': f'Bearer {token}',
+                                       'Content-Type': 'application/json',
+                                       'X-Line-Retry-Key': reminder_id})
+            try:
+                with urlopen(request, timeout=5):
+                    pass
+            except HTTPError as error:
+                if error.code != 409 or not error.headers.get('x-line-accepted-request-id'):
+                    return
+            except OSError:
+                return
+            db.execute('DELETE FROM reminders WHERE id = ?', (reminder_id,))
+
+
+def reminder_worker(store, token, stop):
+    while not stop.is_set():
+        try:
+            for (reminder_id,) in store.due(datetime.now(THAILAND)):
+                if stop.is_set():
+                    return
+                with form_lock:
+                    store.deliver(reminder_id, token, datetime.now(THAILAND))
+        except sqlite3.Error as error:
+            print(f'Reminder storage failed ({type(error).__name__})', file=sys.stderr)
+        stop.wait(10)
 
 
 def question(text, *labels):
@@ -220,13 +463,356 @@ def question(text, *labels):
     return [message]
 
 
-def form(user, text):
+DAY_PREVIEW = 'ทดสอบแจ้งเตือนตามวัน'
+TIME_PREVIEW = 'ทดสอบแจ้งเตือนตามเวลา'
+
+
+def card_text(text, size='sm', color='#493126', bold=False):
+    return {'type': 'text', 'text': text, 'size': size, 'color': color,
+            'weight': 'bold' if bold else 'regular', 'wrap': True}
+
+
+def card_box(contents, color, spacing='md'):
+    return {'type': 'box', 'layout': 'vertical', 'contents': contents,
+            'backgroundColor': color, 'spacing': spacing, 'paddingAll': '16px'}
+
+
+def card_button(label, command, primary=False):
+    return {'type': 'button', 'style': 'primary' if primary else 'secondary',
+            'color': '#A94516' if primary else '#FFF0D7', 'height': 'sm',
+            'action': {'type': 'message', 'label': label, 'text': command}}
+
+
+def card(title, subtitle, rows):
+    return {'type': 'bubble',
+            'header': card_box([card_text(title, 'xl', bold=True), card_text(subtitle)], '#FFD781'),
+            'body': card_box(rows, '#FFFAEF')}
+
+
+def card_message(alt, *cards):
+    contents = cards[0] if len(cards) == 1 else {'type': 'carousel', 'contents': list(cards)}
+    return [{'type': 'flex', 'altText': alt, 'contents': contents}]
+
+
+def menu():
+    entries = (
+        ('เริ่มจัดแผนสัปดาห์นี้', 'เริ่มจัดแผนสัปดาห์นี้', 'กรอกข้อมูลเพื่อสร้างแผน (พิมพ์ “เริ่ม” หรือ “เริ่มจัดตาราง” ได้ด้วย)'),
+        ('ตาราง', 'ตาราง', 'ดูตารางสัปดาห์นี้'),
+        ('บันทึกการอ่าน', 'บันทึกการอ่าน', 'เลือกช่วง แล้วกดอ่านแล้วหรือข้ามรอบนี้'),
+        ('สรุปทั้งสัปดาห์', 'สรุปทั้งสัปดาห์', 'ดูนาทีที่อ่านจริง แยกตามวันและวิชา'),
+        ('จัดแผนใหม่', 'จัดตารางใหม่จากเวลาที่เหลือ', 'ใช้เป้าหมายเดิมและเวลาอ่านจริงคำนวณแผนใหม่'),
+        ('ตารางตัวอย่าง', 'ลองใช้ตารางตัวอย่าง', 'เปิดตารางสำหรับสาธิตการแจ้งเตือน'),
+        ('ออกจากโหมดสาธิต', 'ออกจากโหมดสาธิต', 'กลับไปใช้ตารางจริงในการทดสอบแจ้งเตือน'),
+        ('เคลียร์ตาราง', 'เคลียร์ตาราง', 'ขอยืนยันก่อนลบตารางและยกเลิกการเตือน'),
+        ('ทดสอบตามวัน', DAY_PREVIEW, 'เลือกวันเพื่อดูตัวอย่างข้อความ 07:00 น.'),
+        ('ทดสอบตามเวลา', TIME_PREVIEW, 'ดูตัวอย่างข้อความเตือนก่อนอ่าน 10 นาที'),
+        ('ช่วยเหลือ', 'ช่วยเหลือ', 'ดูตัวอย่างกรอกแบบข้อความ (ใช้ “help” หรือ “ตัวอย่าง” ได้ด้วย)'),
+    )
+    alt = 'คำสั่งทั้งหมด\n' + '\n'.join(
+        f'{command} — {description}' for _, command, description in entries
+    )
+    groups = (
+        ('จัดตารางอ่าน', 'สร้างแผน ดูตาราง หรือจัดใหม่', (0, 1, 4)),
+        ('บันทึกและสรุป', 'ดูเวลาที่อ่านจริงและจัดการตาราง', (2, 3, 7, 10)),
+        ('สาธิตการเตือน', 'ลองตารางตัวอย่างแล้วกดทดสอบ', (5, 8, 9, 6)),
+    )
+    cards = []
+    for title, caption, indexes in groups:
+        buttons = [card_button(entries[i][0], entries[i][1], primary=offset == 0)
+                   for offset, i in enumerate(indexes)]
+        cards.append(card(title, caption, buttons))
+    return card_message(alt, *cards)
+
+
+def preview_reminder(store, user, command, now):
+    saved = (demo_plan(now) if user in demo_users else store.latest_plan_for_preview(user))
+    if saved is None:
+        return question('ยังไม่มีข้อมูลสำหรับทดสอบ กรุณาสร้างตารางก่อน', 'เริ่มจัดแผนสัปดาห์นี้')
+    monday, days = saved
+    if command == DAY_PREVIEW:
+        response = question('เลือกวันที่ต้องการจำลองข้อความตอน 07:00 น.')
+        response[0]['quickReply'] = {'items': [
+            {'type': 'action', 'action': {'type': 'message', 'label': day, 'text': f'{DAY_PREVIEW} {day}'}}
+            for day in DAYS
+        ]}
+        return response
+    if command.startswith(DAY_PREVIEW + ' '):
+        day = command[len(DAY_PREVIEW):].strip().removeprefix('วัน')
+        if day not in DAYS:
+            return preview_reminder(store, user, DAY_PREVIEW, now)
+        timed, sessions = days[day]
+        return question(f'ตัวอย่างแจ้งเตือน · วัน{day} 07:00 น.\n\n' + morning_message(sessions, timed), 'เมนู')
+
+    entries = [
+        (monday + timedelta(days=index, minutes=start), name, start, end)
+        for index, day in enumerate(DAYS)
+        for timed, sessions in [days[day]] if timed
+        for name, start, end in sessions
+    ]
+    if not entries:
+        return question('ตารางล่าสุดไม่มีช่วงที่ระบุเวลาเริ่ม–จบ จึงยังทดสอบเตือนก่อนอ่านไม่ได้', 'เมนู')
+    starts_at, name, start, end = next((entry for entry in entries if entry[0] >= now), entries[-1])
+    simulated = starts_at - timedelta(minutes=10)
+    return question(
+        f'ตัวอย่างแจ้งเตือน · วัน{DAYS[simulated.weekday()]} {simulated:%H:%M} น.\n\n'
+        + session_message(name, start, end), 'เมนู'
+    )
+
+
+demo_users = set()
+study_drafts = {}
+REPLAN = 'จัดตารางใหม่จากเวลาที่เหลือ'
+
+
+def with_actions(text, actions):
+    messages = question(text)
+    messages[0]['quickReply'] = {'items': [
+        {'type': 'action', 'action': {'type': 'message', 'label': label, 'text': command}}
+        for label, command in actions
+    ]}
+    return messages
+
+
+def slot_actions(text, slot_id):
+    return with_actions(text, [
+        ('อ่านแล้ว', f'อ่านแล้ว {slot_id}'),
+        ('ข้ามรอบนี้', f'ข้ามรอบนี้ {slot_id}'),
+    ])
+
+
+def demo_plan(now):
+    monday = datetime.combine(week_start(now), time(), THAILAND)
+    days = {day: (True, []) for day in DAYS}
+    days.update({
+        'จันทร์': (True, [('คณิต', 1140, 1185), ('อังกฤษ', 1195, 1225)]),
+        'พุธ': (True, [('ฟิสิกส์', 1080, 1125)]),
+        'ศุกร์': (True, [('เคมี', 1170, 1210)]),
+    })
+    return monday, days
+
+
+def weekly_progress(store, user, now):
+    totals = [Counter() for _ in DAYS]
+    for day, subject, minutes in store.progress(user, now):
+        totals[day][subject] += minutes
+    monday = week_start(now)
+    total = sum(sum(day.values()) for day in totals)
+    if all(len(day) <= 10 for day in totals):
+        cards = []
+        for first, last, title in ((0, 4, 'จันทร์–พฤหัสบดี'), (4, 7, 'ศุกร์–อาทิตย์')):
+            rows = []
+            for index in range(first, last):
+                day_title = f'{DAYS[index]} · {sum(totals[index].values())} นาที'
+                details = ' • '.join(f'{subject} {minutes} นาที' for subject, minutes in totals[index].items())
+                rows.extend([card_text(day_title, bold=True),
+                             card_text(details or 'ยังไม่มีบันทึก', 'xs', '#76584B')])
+                if index + 1 < last:
+                    rows.append({'type': 'separator', 'color': '#EBD4B4'})
+            subtitle = f'{monday:%d/%m}–{monday + timedelta(days=6):%d/%m} · อ่านจริงรวม {total} นาที'
+            cards.append(card(title, subtitle, rows))
+        messages = card_message(f'สรุปทั้งสัปดาห์ · อ่านจริงรวม {total} นาที', *cards)
+        messages[0]['quickReply'] = question('', 'บันทึกการอ่าน', 'เมนู')[0]['quickReply']
+        return messages
+    lines = [f'สรุปทั้งสัปดาห์ {monday:%d/%m}–{monday + timedelta(days=6):%d/%m/%Y}',
+             f'บันทึกอ่านจริงรวม {total} นาที']
+    for index, day in enumerate(DAYS):
+        lines.append(f'\nวัน{day} {(monday + timedelta(days=index)):%d/%m}')
+        lines.extend(f'{subject} {minutes} นาที' for subject, minutes in totals[index].items())
+        if not totals[index]:
+            lines.append('ยังไม่มีบันทึกการอ่าน')
+    parts = ['']
+    for line in lines:
+        if len(parts[-1]) + len(line) > 1899:
+            parts.append('')
+        parts[-1] = (parts[-1] + '\n' + line).lstrip('\n')
+    if len(parts) > 5:
+        compact = [f'วัน{day} {sum(totals[i].values())} นาที' for i, day in enumerate(DAYS)]
+        return question('\n'.join(lines[:2] + compact), 'เมนู')
+    return [message for part in parts for message in question(part)]
+
+
+def slot_picker(store, user, now, day, page):
+    slots = store.pending_slots(user, now, day)
+    batch = slots[page * 8:(page + 1) * 8]
+    if not batch and page:
+        return slot_picker(store, user, now, day, 0)
+    lines = [f'เลือกช่วงของวัน{DAYS[day]}']
+    actions = []
+    for number, (slot_id, name, start, end, timed) in enumerate(batch, start=page * 8 + 1):
+        when = f'{clock(start)}–{clock(end)}' if timed else f'{end - start} นาที'
+        lines.append(f'{number}. {name} · {when}')
+        actions.append((str(number), f'เลือกช่วง {slot_id}'))
+    if not batch:
+        lines.append('ไม่มีช่วงที่รอบันทึก')
+    if page:
+        actions.append(('หน้าก่อน', f'บันทึกวัน {day} {page - 1}'))
+    if len(slots) > (page + 1) * 8:
+        actions.append(('หน้าถัดไป', f'บันทึกวัน {day} {page + 1}'))
+    actions.append(('เลือกวันอื่น', 'บันทึกการอ่าน'))
+    return with_actions('\n'.join(lines), actions)
+
+
+def make_replan(store, user, now, settings):
+    credited = Counter()
+    for _, subject, minutes in store.progress(user, now):
+        credited[subject] += minutes
+    goals = {name: target - credited[name] for name, target in settings['goals'].items()
+             if target > credited[name]}
+    free = {}
+    today = now.weekday()
+    earliest = now.hour * 60 + now.minute + 2
+    for index, day in enumerate(DAYS):
+        if index < today or day not in settings['free']:
+            continue
+        timed, periods = settings['free'][day]
+        if index == today:
+            if not timed:
+                continue
+            periods = [(max(earliest, start), end) for start, end in periods if end > earliest]
+        free[day] = timed, periods
+    for day, start, end in store.skipped_periods(user, now):
+        name = DAYS[day]
+        if name in free and free[name][0]:
+            free[name] = True, [
+                piece for a, b in free[name][1]
+                for piece in ([(a, b)] if b <= start or a >= end else
+                              [(x, y) for x, y in ((a, start), (end, b)) if x < y])
+            ]
+    if goals:
+        score, schedule, remaining = plan(goals, set(settings['heavy']), free, {},
+                                          settings['rest'], settings['threshold'])
+        report = format_plan(goals, free, score, schedule, remaining)
+    else:
+        schedule = dict.fromkeys(DAYS, ())
+        report = 'อ่านครบเป้าหมายแล้ว ไม่มีช่วงที่ต้องจัดเพิ่ม'
+    return report, free, schedule
+
+
+def study_command(store, user, text, now):
+    if text == 'ลองใช้ตารางตัวอย่าง':
+        demo_users.add(user)
+        return with_actions(
+            'เปิดโหมดสาธิตแล้ว\nจันทร์ 19:00 คณิต และ 19:55 อังกฤษ\n'
+            'พุธ 18:00 ฟิสิกส์ · ศุกร์ 19:30 เคมี',
+            [('ทดสอบตามวัน', DAY_PREVIEW), ('ทดสอบตามเวลา', TIME_PREVIEW),
+             ('ออกจากโหมดสาธิต', 'ออกจากโหมดสาธิต')],
+        )
+    if text == 'ออกจากโหมดสาธิต':
+        demo_users.discard(user)
+        return question('กลับมาใช้ตารางจริงในการทดสอบแจ้งเตือนแล้ว', 'เมนู')
+    if text == 'เคลียร์ตาราง':
+        study_drafts[user] = ('clear', now + timedelta(minutes=10))
+        return question('ยืนยันลบตารางทุกสัปดาห์และยกเลิกการเตือนที่ค้างอยู่หรือไม่?',
+                        'ยืนยันลบ', 'ยกเลิก')
+    if text == 'ยกเลิก':
+        study_drafts.pop(user, None)
+        return question('ยกเลิกแล้ว', 'เมนู')
+    if text == 'สรุปทั้งสัปดาห์':
+        return weekly_progress(store, user, now)
+    if text == 'บันทึกการอ่าน' or text in ('อ่านแล้ว', 'ข้ามรอบนี้'):
+        return with_actions('เลือกวันของช่วงที่ต้องการบันทึก', [
+            (day, f'บันทึกวัน {index} 0') for index, day in enumerate(DAYS)
+        ])
+    if match := re.fullmatch(r'บันทึกวัน ([0-6]) ([0-9]{1,3})', text):
+        return slot_picker(store, user, now, int(match[1]), int(match[2]))
+    if match := re.fullmatch(r'(เลือกช่วง|อ่านแล้ว|ข้ามรอบนี้) ([a-f0-9]{32})', text):
+        action, slot_id = match.groups()
+        slot = store.slot(user, slot_id, now)
+        if not slot or slot[2] != 'planned':
+            return question('ช่วงนี้ถูกบันทึกแล้ว หรือไม่อยู่ในแผนปัจจุบัน', 'บันทึกการอ่าน')
+        subject, day, _ = slot
+        if action == 'เลือกช่วง':
+            return slot_actions(f'{subject} · วัน{DAYS[day]}', slot_id)
+        if action == 'ข้ามรอบนี้':
+            store.record(user, slot_id, now, 'skipped', 0)
+            study_drafts.pop(user, None)
+            return with_actions(f'บันทึกว่าข้ามรอบ{subject}แล้ว',
+                                [('จัดแผนใหม่', REPLAN), ('เมนู', 'เมนู')])
+        if day > now.weekday():
+            return question('บันทึกอ่านจริงได้สำหรับวันนี้หรือวันที่ผ่านมา', 'บันทึกการอ่าน')
+        study_drafts[user] = ('minutes', slot_id)
+        return question(f'อ่าน{subject}จริงกี่นาที? พิมพ์จำนวนเต็ม เช่น 25\nระบบจะบันทึกในวันที่อ่านที่คุณเลือก',
+                        'ยกเลิก')
+    if text == REPLAN or text == 'จัดแผนใหม่':
+        revision, settings = store.settings(user, now)
+        if not settings:
+            return question('กรุณาสร้างตารางสัปดาห์นี้ก่อนจัดแผนใหม่', 'เริ่มจัดแผนสัปดาห์นี้')
+        draft = make_replan(store, user, now, settings)
+        study_drafts[user] = ('replan', revision, draft, store.progress(user, now),
+                              store.skipped_periods(user, now))
+        report = draft[0] if isinstance(draft[0], list) else [draft[0]]
+        replies = [{'type': 'text', 'text': message} for message in report]
+        replies[0]['text'] = 'ตัวอย่างแผนใหม่สำหรับเวลาที่เหลือ\n\n' + replies[0]['text']
+        replies[-1]['quickReply'] = question('', 'ยืนยันแผนใหม่', 'ยกเลิก')[0]['quickReply']
+        return replies
+    pending = study_drafts.get(user)
+    if text == 'ยืนยันลบ':
+        if not pending or pending[0] != 'clear' or now >= pending[1]:
+            return question('กรุณาพิมพ์ “เคลียร์ตาราง” เพื่อขอยืนยันอีกครั้ง')
+        store.clear(user)
+        drafts.pop(user, None)
+        study_drafts.pop(user, None)
+        return question('ลบตารางทั้งหมดและยกเลิกการเตือนแล้ว ประวัติที่อ่านจริงยังดูได้ในสรุป',
+                        'เริ่มจัดแผนสัปดาห์นี้')
+    if text == 'ยืนยันแผนใหม่':
+        revision, settings = store.settings(user, now)
+        if not pending or pending[0] != 'replan' or revision != pending[1]:
+            return question('กรุณาขอดูแผนใหม่ก่อนยืนยัน')
+        report, free, schedule = pending[2]
+        today = DAYS[now.weekday()]
+        first_today = next(iter(schedule[today]), None)
+        if (store.progress(user, now) != pending[3] or store.skipped_periods(user, now) != pending[4]
+                or (first_today and first_today[1] <= now.hour * 60 + now.minute)):
+            return study_command(store, user, REPLAN, now)
+        store.save(user, report, free, schedule, now, settings)
+        study_drafts.pop(user, None)
+        return question('บันทึกแผนใหม่และอัปเดตการเตือนแล้ว', 'ตาราง', 'สรุปทั้งสัปดาห์')
+    if pending and pending[0] == 'minutes':
+        if not re.fullmatch(r'[0-9]{1,4}', text) or not 1 <= int(text) <= 1440:
+            if not re.fullmatch(r'[0-9.]+', text):
+                return None
+            return question('กรอกจำนวนนาทีเต็มตั้งแต่ 1 ถึง 1440', 'ยกเลิก')
+        slot_id = pending[1]
+        study_drafts.pop(user, None)
+        if store.record(user, slot_id, now, 'read', int(text)):
+            return question(f'บันทึกเวลาอ่านจริง {text} นาทีแล้ว', 'สรุปทั้งสัปดาห์')
+        return question('ช่วงนี้ถูกบันทึกแล้ว หรือไม่อยู่ในแผนปัจจุบัน', 'บันทึกการอ่าน')
+    return None
+
+
+def form(user, text, store=None, now=None):
     text = text.strip()
+    now = (now or datetime.now(THAILAND)).astimezone(THAILAND)
+    if text == 'เมนู':
+        return menu()
+    if text.lower() in ('ช่วยเหลือ', 'help', 'ตัวอย่าง'):
+        return question(HELP, 'เมนู')
+    if store and user:
+        if text in (DAY_PREVIEW, TIME_PREVIEW) or text.startswith(DAY_PREVIEW + ' '):
+            return preview_reminder(store, user, text, now)
+        response = study_command(store, user, text, now)
+        if response is not None:
+            return response
+        if text == 'ตาราง':
+            saved = store.read(user, now)
+            if saved:
+                return [{'type': 'text', 'text': message} for message in saved]
+            return question('สัปดาห์นี้ยังไม่มีตารางอ่านหนังสือ', 'เริ่มจัดแผนสัปดาห์นี้')
+
+    def save(result, free, schedule, goals, heavy, rest, threshold):
+        settings = {'goals': goals, 'heavy': sorted(heavy), 'free': free,
+                    'rest': rest, 'threshold': threshold}
+        if store and user:
+            messages = store.save(user, result, free, schedule, now, settings)
+            study_drafts.pop(user, None)
+            return messages
+        return result
     if text in ('เริ่มจัดแผนสัปดาห์นี้', 'เริ่ม', 'เริ่มจัดตาราง') and user:
+        study_drafts.pop(user, None)
         drafts[user] = {'step': 'subject', 'goals': {}, 'times': {}}
     d = drafts.get(user)
     if not d or '\n' in text:
-        result = reply_text(text)
+        result = reply_text(text, save)
         return [{'type': 'text', 'text': s} for s in (result if isinstance(result, list) else [result])]
     step = d['step']
     if text in ('เริ่มจัดแผนสัปดาห์นี้','เริ่ม','เริ่มจัดตาราง','เพิ่มวิชา'):
@@ -281,13 +867,14 @@ def form(user, text):
         goals={s:m for s,(m,_) in d['goals'].items()}
         heavy={s for s,(_,level) in d['goals'].items() if level=='หนัก'}
         free={day:(True,periods) for day,periods in d['times'].items()}
-        result=format_plan(goals,free,*plan(goals,heavy,free,{},10,20))
+        score, schedule, remaining = plan(goals, heavy, free, {}, 10, 20)
+        result = save(format_plan(goals, free, score, schedule, remaining), free, schedule, goals, heavy, 10, 20)
         del drafts[user]
         return [{'type':'text','text':s} for s in (result if isinstance(result,list) else [result])]
     return question('เลือกขั้นตอนถัดไป','เพิ่มวิชา','เลือกวัน','ดูสรุป')
 
 
-def send_replies(events, token):
+def send_replies(events, token, store):
     for event in events:
         if not isinstance(event, dict):
             continue
@@ -295,7 +882,7 @@ def send_replies(events, token):
         if not isinstance(reply_token, str) or not reply_token:
             continue
         if event.get('type') == 'follow':
-            messages = [{'type': 'text', 'text': 'ยินดีต้อนรับครับ! ถ้าเข้ามาครั้งแรก ให้พิมพ์ “เริ่มจัดแผนสัปดาห์นี้” แล้วเลือกวิชา ตั้งเป้าหมาย และระบุเวลาว่างของคุณ บอตจะจัดตารางอ่านหนังสือประจำสัปดาห์ให้ครับ'}]
+            messages = [{'type': 'text', 'text': 'ยินดีต้อนรับครับ! ถ้าเข้ามาครั้งแรก ให้พิมพ์ “เริ่มจัดแผนสัปดาห์นี้” แล้วเลือกวิชา ตั้งเป้าหมาย และระบุเวลาว่างของคุณ บอตจะจัดตารางอ่านหนังสือประจำสัปดาห์ให้ครับ พิมพ์ “เมนู” เพื่อดูคำสั่งทั้งหมด'}]
         elif event.get('type') == 'message':
             message = event.get('message', {})
             if not isinstance(message, dict) or message.get('type') != 'text' or not isinstance(message.get('text'), str):
@@ -303,7 +890,7 @@ def send_replies(events, token):
             source = event.get('source', {})
             user = source.get('userId') if source.get('type') == 'user' else None
             with form_lock:
-                messages = form(user, message['text'])
+                messages = form(user, message['text'], store)
         else:
             continue
         body = json.dumps({'replyToken': reply_token,
@@ -318,6 +905,7 @@ def send_replies(events, token):
 
 
 def serve(secret, token, port):
+    store = ScheduleStore(os.getenv('STUDY_DB_PATH', 'study_schedules.sqlite3'))
     with ThreadPoolExecutor(max_workers=4) as workers:
         class Webhook(BaseHTTPRequestHandler):
             def do_GET(self):
@@ -354,11 +942,18 @@ def serve(secret, token, port):
                     self.respond(400)
                     return
                 if events:
-                    workers.submit(send_replies, events, token)
+                    workers.submit(send_replies, events, token, store)
                 self.respond(200)
 
         with ThreadingHTTPServer(('0.0.0.0', port), Webhook) as server:
-            server.serve_forever()
+            stop = Event()
+            reminders = Thread(target=reminder_worker, args=(store, token, stop), daemon=True)
+            reminders.start()
+            try:
+                server.serve_forever()
+            finally:
+                stop.set()
+                reminders.join()
 
 
 if __name__ == '__main__':
