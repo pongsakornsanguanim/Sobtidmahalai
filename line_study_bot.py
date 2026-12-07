@@ -253,7 +253,10 @@ def reminders_for(monday, free, schedule, now, slots):
         morning = midnight + timedelta(hours=7)
         daily = morning_message(sessions, timed)
         if morning >= now:
-            yield morning, morning + timedelta(minutes=5), question(daily, 'บันทึกการอ่าน')
+            yield morning, morning + timedelta(minutes=5), panel(
+                f'ตารางวัน{day}', f'{date:%d/%m} · 07:00 น.', daily.splitlines()[1:] or [daily],
+                [('บันทึกการอ่าน', 'บันทึกการอ่าน'), ('เมนู', 'เมนู')],
+            )
         if not timed:
             continue
         for slot, (name, start, end) in zip(slots[day], sessions):
@@ -291,11 +294,17 @@ class ScheduleStore:
             if 'preview' not in {column[1] for column in db.execute('PRAGMA table_info(plans)')}:
                 db.execute('ALTER TABLE plans ADD COLUMN preview TEXT')
 
-    def latest_plan_for_preview(self, user):
+    def latest_plan_for_preview(self, user, week=None):
         with closing(sqlite3.connect(self.path)) as db:
-            row = db.execute(
-                'SELECT week, preview FROM plans WHERE user = ? ORDER BY week DESC LIMIT 1', (user,)
-            ).fetchone()
+            if week is None:
+                row = db.execute(
+                    'SELECT week, preview FROM plans WHERE user = ? ORDER BY week DESC LIMIT 1', (user,)
+                ).fetchone()
+            else:
+                row = db.execute(
+                    'SELECT week, preview FROM plans WHERE user = ? AND week = ?',
+                    (user, week.isoformat()),
+                ).fetchone()
         if not row or row[1] is None:
             return None
         return datetime.fromisoformat(row[0]).replace(tzinfo=THAILAND), json.loads(row[1])
@@ -417,7 +426,10 @@ class ScheduleStore:
             messages = json.loads(message) if message.startswith('[{') else question(message)
             actions = messages[0].get('quickReply', {}).get('items', [])
             for item in actions:
-                command = item['action']['text']
+                action = item['action']
+                command = action.get('data', action.get('text', ''))
+                if action.get('type') == 'message' and action.get('label') != command:
+                    item['action'] = tap_action(action['label'], command)
                 if command.startswith('อ่านแล้ว '):
                     slot_id = command.split(' ', 1)[1]
                     row = db.execute('SELECT status FROM study_slots WHERE user = ? AND id = ?',
@@ -494,10 +506,22 @@ def card_message(alt, *cards):
     return [{'type': 'flex', 'altText': alt, 'contents': contents}]
 
 
+def panel(title, subtitle, lines, actions=()):
+    lines = lines or ['ไม่มีข้อมูล']
+    if len(lines) > 18 or sum(map(len, lines)) > 1500:
+        messages = question('\n'.join([title, subtitle, *lines]))
+    else:
+        messages = card_message(
+            f'{title} · {subtitle}',
+            card(title, subtitle, [card_text(line) for line in lines]),
+        )
+    return add_quick_actions(messages, actions) if actions else messages
+
+
 def menu():
     entries = (
         ('เริ่มจัดแผนสัปดาห์นี้', 'เริ่มจัดแผนสัปดาห์นี้', 'กรอกข้อมูลเพื่อสร้างแผน (พิมพ์ “เริ่ม” หรือ “เริ่มจัดตาราง” ได้ด้วย)'),
-        ('ตาราง', 'ตาราง', 'ดูตารางสัปดาห์นี้'),
+        ('ตาราง', 'ตาราง', 'ดูตารางสัปดาห์นี้แบบการ์ด หรือพิมพ์ “ตารางแบบข้อความ” เพื่อดูตารางเต็ม'),
         ('บันทึกการอ่าน', 'บันทึกการอ่าน', 'เลือกช่วง แล้วกดอ่านแล้วหรือข้ามรอบนี้'),
         ('สรุปทั้งสัปดาห์', 'สรุปทั้งสัปดาห์', 'ดูนาทีที่อ่านจริง แยกตามวันและวิชา'),
         ('จัดแผนใหม่', 'จัดตารางใหม่จากเวลาที่เหลือ', 'ใช้เป้าหมายเดิมและเวลาอ่านจริงคำนวณแผนใหม่'),
@@ -530,12 +554,8 @@ def preview_reminder(store, user, command, now):
         return question('ยังไม่มีข้อมูลสำหรับทดสอบ กรุณาสร้างตารางก่อน', 'เริ่มจัดแผนสัปดาห์นี้')
     monday, days = saved
     if command == DAY_PREVIEW:
-        response = question('เลือกวันที่ต้องการจำลองข้อความตอน 07:00 น.')
-        response[0]['quickReply'] = {'items': [
-            {'type': 'action', 'action': {'type': 'message', 'label': day, 'text': f'{DAY_PREVIEW} {day}'}}
-            for day in DAYS
-        ]}
-        return response
+        return with_actions('เลือกวันที่ต้องการจำลองข้อความตอน 07:00 น.',
+                            [(day, f'{DAY_PREVIEW} {day}') for day in DAYS])
     if command.startswith(DAY_PREVIEW + ' '):
         day = command[len(DAY_PREVIEW):].strip().removeprefix('วัน')
         if day not in DAYS:
@@ -564,17 +584,26 @@ study_drafts = {}
 REPLAN = 'จัดตารางใหม่จากเวลาที่เหลือ'
 
 
-def with_actions(text, actions):
-    messages = question(text)
-    messages[0]['quickReply'] = {'items': [
-        {'type': 'action', 'action': {'type': 'message', 'label': label, 'text': command}}
+def tap_action(label, command):
+    if label == command:
+        return {'type': 'message', 'label': label, 'text': command}
+    return {'type': 'postback', 'label': label, 'data': command, 'displayText': label}
+
+
+def add_quick_actions(messages, actions):
+    messages[-1]['quickReply'] = {'items': [
+        {'type': 'action', 'action': tap_action(label, command)}
         for label, command in actions
     ]}
     return messages
 
 
+def with_actions(text, actions):
+    return add_quick_actions(question(text), actions)
+
+
 def slot_actions(text, slot_id):
-    return with_actions(text, [
+    return panel('ช่วงอ่านหนังสือ', 'บันทึกเมื่ออ่านจบ หรือข้ามหากไม่สะดวก', text.splitlines(), [
         ('อ่านแล้ว', f'อ่านแล้ว {slot_id}'),
         ('ข้ามรอบนี้', f'ข้ามรอบนี้ {slot_id}'),
     ])
@@ -589,6 +618,35 @@ def demo_plan(now):
         'ศุกร์': (True, [('เคมี', 1170, 1210)]),
     })
     return monday, days
+
+
+def schedule_cards(store, user, now):
+    saved = store.latest_plan_for_preview(user, week_start(now))
+    if saved is None:
+        return None
+    monday, days = saved
+    cards = []
+    for index, day in enumerate(DAYS):
+        timed, sessions = days[day]
+        if not sessions:
+            continue
+        date = monday + timedelta(days=index)
+        subtitle = f'{date:%d/%m} · รวม {sum(end - start for _, start, end in sessions)} นาที'
+        if len(sessions) <= 12:
+            rows = [
+                card_text(f'{clock(start)}–{clock(end)}  {subject}' if timed
+                          else f'{subject} · {end - start} นาที')
+                for subject, start, end in sessions
+            ]
+        else:
+            rows = [card_text('วันนี้มีหลายช่วง แตะ “ดูตารางเต็ม” เพื่อดูเวลาทั้งหมด')]
+        cards.append(card(f'วัน{day}', subtitle, rows))
+    if not cards:
+        cards = [card('ตารางสัปดาห์นี้', f'{monday:%d/%m}–{monday + timedelta(days=6):%d/%m}',
+                      [card_text('ไม่มีช่วงอ่านในตาราง')])]
+    return add_quick_actions(card_message('ตารางอ่านหนังสือสัปดาห์นี้', *cards),
+                             [('ดูตารางเต็ม', 'ตารางแบบข้อความ'),
+                              ('บันทึกการอ่าน', 'บันทึกการอ่าน'), ('เมนู', 'เมนู')])
 
 
 def weekly_progress(store, user, now):
@@ -641,7 +699,7 @@ def slot_picker(store, user, now, day, page):
     for number, (slot_id, name, start, end, timed) in enumerate(batch, start=page * 8 + 1):
         when = f'{clock(start)}–{clock(end)}' if timed else f'{end - start} นาที'
         lines.append(f'{number}. {name} · {when}')
-        actions.append((str(number), f'เลือกช่วง {slot_id}'))
+        actions.append((f'ช่วงที่ {number}', f'เลือกช่วง {slot_id}'))
     if not batch:
         lines.append('ไม่มีช่วงที่รอบันทึก')
     if page:
@@ -649,7 +707,7 @@ def slot_picker(store, user, now, day, page):
     if len(slots) > (page + 1) * 8:
         actions.append(('หน้าถัดไป', f'บันทึกวัน {day} {page + 1}'))
     actions.append(('เลือกวันอื่น', 'บันทึกการอ่าน'))
-    return with_actions('\n'.join(lines), actions)
+    return panel('บันทึกการอ่าน', lines[0], lines[1:], actions)
 
 
 def make_replan(store, user, now, settings):
@@ -702,15 +760,16 @@ def study_command(store, user, text, now):
         return question('กลับมาใช้ตารางจริงในการทดสอบแจ้งเตือนแล้ว', 'เมนู')
     if text == 'เคลียร์ตาราง':
         study_drafts[user] = ('clear', now + timedelta(minutes=10))
-        return question('ยืนยันลบตารางทุกสัปดาห์และยกเลิกการเตือนที่ค้างอยู่หรือไม่?',
-                        'ยืนยันลบ', 'ยกเลิก')
+        return panel('เคลียร์ตาราง', 'ยืนยันการลบตารางทุกสัปดาห์',
+                     ['รายการแจ้งเตือนที่รอส่งจะถูกยกเลิก', 'ยังดูประวัติที่อ่านจริงได้ในสรุปทั้งสัปดาห์'],
+                     [('ยืนยันลบ', 'ยืนยันลบ'), ('ยกเลิก', 'ยกเลิก')])
     if text == 'ยกเลิก':
         study_drafts.pop(user, None)
         return question('ยกเลิกแล้ว', 'เมนู')
     if text == 'สรุปทั้งสัปดาห์':
         return weekly_progress(store, user, now)
     if text == 'บันทึกการอ่าน' or text in ('อ่านแล้ว', 'ข้ามรอบนี้'):
-        return with_actions('เลือกวันของช่วงที่ต้องการบันทึก', [
+        return panel('บันทึกการอ่าน', 'เลือกวันที่อ่านหนังสือ', ['จากนั้นเลือกช่วงที่จะบันทึก'], [
             (day, f'บันทึกวัน {index} 0') for index, day in enumerate(DAYS)
         ])
     if match := re.fullmatch(r'บันทึกวัน ([0-6]) ([0-9]{1,3})', text):
@@ -793,7 +852,9 @@ def form(user, text, store=None, now=None):
         response = study_command(store, user, text, now)
         if response is not None:
             return response
-        if text == 'ตาราง':
+        if text in ('ตาราง', 'ตารางแบบข้อความ'):
+            if text == 'ตาราง' and (cards := schedule_cards(store, user, now)):
+                return cards
             saved = store.read(user, now)
             if saved:
                 return [{'type': 'text', 'text': message} for message in saved]
@@ -817,7 +878,9 @@ def form(user, text, store=None, now=None):
     step = d['step']
     if text in ('เริ่มจัดแผนสัปดาห์นี้','เริ่ม','เริ่มจัดตาราง','เพิ่มวิชา'):
         d['step'] = 'subject'
-        return question('เลือกหรือพิมพ์ชื่อวิชา', 'คณิต', 'ฟิสิกส์', 'อังกฤษ', 'ไทย', 'เคมี', 'ชีวะ')
+        return panel('เลือกวิชา', 'จัดแผนสัปดาห์นี้ · 1/3',
+                     ['แตะชื่อวิชาด้านล่าง หรือพิมพ์ชื่อวิชาเอง'],
+                     [(subject, subject) for subject in ('คณิต', 'ฟิสิกส์', 'อังกฤษ', 'ไทย', 'เคมี', 'ชีวะ')])
     if step == 'subject':
         if not 1 <= len(text) <= 30:
             return question('พิมพ์ชื่อวิชา 1–30 ตัวอักษร')
@@ -836,7 +899,9 @@ def form(user, text, store=None, now=None):
         return question(f"บันทึก {d['name']} {d['minutes']} นาที ({text})",'เพิ่มวิชา','เลือกวัน')
     if text == 'เลือกวัน' or (step=='range' and text=='บันทึกวันนี้'):
         d['step']='days'
-        return question('เลือกวันที่ต้องการกรอก วันที่เว้นไว้ถือว่าไม่ว่าง','ดูสรุป',*DAYS)
+        return panel('เลือกวันว่าง', 'จัดแผนสัปดาห์นี้ · 2/3',
+                     ['แตะวันแล้วกรอกเวลาเริ่มและสิ้นสุด', 'เว้นวันที่ไม่ว่าง แล้วแตะ “ดูสรุป” เมื่อกรอกครบ'],
+                     [(day, day) for day in DAYS] + [('ดูสรุป', 'ดูสรุป')])
     if step=='days' and text in DAYS:
         d.update(day=text,step='range')
         return question(f'วัน{text} ว่างช่วงไหน? พิมพ์เวลา เช่น 09:00–11:00','วันนี้ไม่ว่าง')
@@ -862,7 +927,8 @@ def form(user, text, store=None, now=None):
         lines=[f'{s} {m} นาที ({level})' for s,(m,level) in d['goals'].items()]
         for day, periods in d['times'].items():
             lines.append(day+' '+(', '.join(f'{a//60:02}:{a%60:02}–{b//60:02}:{b%60:02}' for a,b in periods) or 'ไม่ว่าง'))
-        return question('\n'.join(lines),'สร้างตาราง','เพิ่มวิชา','เลือกวัน')
+        return panel('ตรวจแผนก่อนสร้าง', 'จัดแผนสัปดาห์นี้ · 3/3', lines,
+                     [('สร้างตาราง', 'สร้างตาราง'), ('เพิ่มวิชา', 'เพิ่มวิชา'), ('เลือกวัน', 'เลือกวัน')])
     if step=='review' and text=='สร้างตาราง':
         goals={s:m for s,(m,_) in d['goals'].items()}
         heavy={s for s,(_,level) in d['goals'].items() if level=='หนัก'}
@@ -881,16 +947,24 @@ def send_replies(events, token, store):
         reply_token = event.get('replyToken')
         if not isinstance(reply_token, str) or not reply_token:
             continue
-        if event.get('type') == 'follow':
-            messages = [{'type': 'text', 'text': 'ยินดีต้อนรับครับ! ถ้าเข้ามาครั้งแรก ให้พิมพ์ “เริ่มจัดแผนสัปดาห์นี้” แล้วเลือกวิชา ตั้งเป้าหมาย และระบุเวลาว่างของคุณ บอตจะจัดตารางอ่านหนังสือประจำสัปดาห์ให้ครับ พิมพ์ “เมนู” เพื่อดูคำสั่งทั้งหมด'}]
-        elif event.get('type') == 'message':
-            message = event.get('message', {})
-            if not isinstance(message, dict) or message.get('type') != 'text' or not isinstance(message.get('text'), str):
-                continue
+        event_type = event.get('type')
+        if event_type == 'follow':
+            messages = panel('เริ่มวางแผนอ่านหนังสือ', 'เลือกวิชา ตั้งเป้าหมาย และใส่เวลาว่างของคุณ',
+                             ['เลือก “เริ่มจัดแผน” เพื่อทำทีละขั้น หรือเปิดเมนูเพื่อดูคำสั่งทั้งหมด'],
+                             [('เริ่มจัดแผน', 'เริ่มจัดแผนสัปดาห์นี้'), ('เมนู', 'เมนู')])
+        elif event_type in ('message', 'postback'):
             source = event.get('source', {})
             user = source.get('userId') if source.get('type') == 'user' else None
+            if event_type == 'postback':
+                action = event.get('postback', {})
+                command = action.get('data') if user and isinstance(action, dict) else None
+            else:
+                message = event.get('message', {})
+                command = message.get('text') if isinstance(message, dict) and message.get('type') == 'text' else None
+            if not isinstance(command, str):
+                continue
             with form_lock:
-                messages = form(user, message['text'], store)
+                messages = form(user, command, store)
         else:
             continue
         body = json.dumps({'replyToken': reply_token,
