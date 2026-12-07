@@ -22,6 +22,7 @@ EXAMPLE = """คณิต 4 ชม. หนัก / ฟิสิกส์ 3 ช�
 วันจันทร์เริ่มด้วยคณิต"""
 HELP = ('ส่งเป้าหมายและเวลาว่างตามตัวอย่างนี้\n\n' + EXAMPLE
         + '\n\nระบุเวลาจริงได้ เช่น จันทร์ 18:00–20:00 กินข้าว 19:00–19:30'
+        + '\nถ้าว่างเวลาเดียวกันทั้งสัปดาห์ เช่น ว่างทุกวันช่วง 19:00–21:00'
         + '\nวันที่ไม่ได้ระบุถือว่าว่าง 0 นาที ถ้าไม่ระบุระดับจะใช้ระดับเบา')
 
 
@@ -63,7 +64,9 @@ def parse(text):
     if not goals or len(goals) > 12 or subjects[position:].strip(' /,'):
         raise ValueError('กรอก 1–12 วิชา เช่น คณิต 4 ชม. หนัก / อังกฤษ 2 ชม. เบา')
     availability = re.sub(r'^เวลาว่าง\s*[:：]?\s*', '', lines[1]).replace('พฤหัส ', 'พฤหัสบดี ')
-    for part in availability.split('/'):
+    daily = re.fullmatch(r'(?:ว่าง\s*)?ทุกวัน\s*(?:ช่วง\s*)?(.+)', availability)
+    parts_by_day = [f'{day} {daily[1]}' for day in DAYS] if daily else availability.split('/')
+    for part in parts_by_day:
         match = re.fullmatch(rf'(?:วัน)?({DAY_PATTERN})\s+(.+)', part.strip())
         if not match or match[1] in free:
             raise ValueError('ระบุวันละครั้ง เช่น จันทร์ 90 / อังคาร 60 นาที')
@@ -163,6 +166,10 @@ def reply_text(text):
     except ValueError as error:
         return f'{error}\n\n{HELP}'
 
+    return format_plan(goals, free, score, schedule, remaining)
+
+
+def format_plan(goals, free, score, schedule, remaining):
     def clock(value):
         return f'{value // 60:02}:{value % 60:02}'
 
@@ -199,6 +206,96 @@ def reply_text(text):
     return report
 
 
+drafts = {}
+from threading import Lock
+form_lock = Lock()
+
+
+def question(text, *labels):
+    message = {'type': 'text', 'text': text}
+    if labels:
+        message['quickReply'] = {'items': [
+            {'type': 'action', 'action': {'type': 'message', 'label': label, 'text': label}}
+            for label in labels]}
+    return [message]
+
+
+def form(user, text):
+    text = text.strip()
+    if text in ('เริ่ม', 'เริ่มจัดตาราง') and user:
+        drafts[user] = {'step': 'subject', 'goals': {}, 'times': {}}
+    d = drafts.get(user)
+    if not d or '\n' in text:
+        result = reply_text(text)
+        return [{'type': 'text', 'text': s} for s in (result if isinstance(result, list) else [result])]
+    step = d['step']
+    if text in ('เริ่ม','เริ่มจัดตาราง','เพิ่มวิชา'):
+        d['step'] = 'subject'
+        return question('เลือกหรือพิมพ์ชื่อวิชา', 'คณิต', 'ฟิสิกส์', 'อังกฤษ', 'ไทย', 'เคมี', 'ชีวะ')
+    if step == 'subject':
+        if not 1 <= len(text) <= 30:
+            return question('พิมพ์ชื่อวิชา 1–30 ตัวอักษร')
+        d.update(name=text, step='amount')
+        return question(f'{text} ตั้งเป้าเท่าไรต่อสัปดาห์? พิมพ์จำนวนหรือกดเลือก', '1', '2', '3', '4', '5', '30', '60', '90')
+    if step == 'amount':
+        if not re.fullmatch(r'\d{1,5}(?:\.\d{1,2})?',text) or Fraction(text)<=0:
+            return question('กรอกจำนวนมากกว่า 0 เช่น 1.5 หรือ 90')
+        d.update(amount=text,step='unit')
+        return question('เลือกหน่วย','ชั่วโมง','นาที')
+    if step == 'unit':
+        if text not in ('ชั่วโมง','นาที'):
+            return question('เลือกหน่วย','ชั่วโมง','นาที')
+        minutes = Fraction(d['amount']) * (60 if text=='ชั่วโมง' else 1)
+        if minutes.denominator != 1 or minutes > 10080:
+            d['step']='amount'
+            return question('กรอกจำนวนใหม่ให้แปลงเป็นนาทีเต็มภายในหนึ่งสัปดาห์')
+        d.update(minutes=int(minutes),step='level')
+        return question('กิจกรรมนี้หนักหรือเบา?', 'หนัก','เบา')
+    if step == 'level':
+        if text not in ('หนัก','เบา'):
+            return question('เลือกระดับ','หนัก','เบา')
+        d['goals'][d['name']] = (d['minutes'],text)
+        d['step']='subjects'
+        return question(f"บันทึก {d['name']} {d['minutes']} นาที ({text})",'เพิ่มวิชา','เลือกวัน')
+    if text == 'เลือกวัน' or (step=='range' and text=='บันทึกวันนี้'):
+        d['step']='days'
+        return question('เลือกวันที่ต้องการกรอก วันที่เว้นไว้ถือว่าไม่ว่าง',*DAYS,'ดูสรุป')
+    if step=='days' and text in DAYS:
+        d.update(day=text,step='range')
+        return question(f'วัน{text} ว่างช่วงไหน? พิมพ์เวลา เช่น 09:00–11:00','วันนี้ไม่ว่าง')
+    if step=='range':
+        periods=d['times'].setdefault(d['day'],[])
+        if text=='วันนี้ไม่ว่าง':
+            periods.clear()
+            d['step']='days'
+            return question('บันทึกว่าวันนี้ไม่ว่าง เลือกวันต่อไป',*DAYS,'ดูสรุป')
+        if text=='เพิ่มอีกช่วง':
+            return question('พิมพ์เวลาเริ่ม–จบ เช่น 19:00–21:00')
+        try:
+            a,b=interval(text)
+            if any(a<y and b>x for x,y in periods):
+                raise ValueError('ช่วงเวลาซ้อนกัน กรุณากรอกใหม่')
+        except ValueError as error:
+            return question(str(error),'เพิ่มอีกช่วง','บันทึกวันนี้')
+        periods.append((a,b))
+        periods.sort()
+        return question(f"บันทึกวัน{d['day']} แล้ว {len(periods)} ช่วง",'เพิ่มอีกช่วง','บันทึกวันนี้')
+    if text=='ดูสรุป' and d['goals']:
+        d['step']='review'
+        lines=[f'{s} {m} นาที ({level})' for s,(m,level) in d['goals'].items()]
+        for day, periods in d['times'].items():
+            lines.append(day+' '+(', '.join(f'{a//60:02}:{a%60:02}–{b//60:02}:{b%60:02}' for a,b in periods) or 'ไม่ว่าง'))
+        return question('\n'.join(lines),'สร้างตาราง','เพิ่มวิชา','เลือกวัน')
+    if step=='review' and text=='สร้างตาราง':
+        goals={s:m for s,(m,_) in d['goals'].items()}
+        heavy={s for s,(_,level) in d['goals'].items() if level=='หนัก'}
+        free={day:(True,periods) for day,periods in d['times'].items()}
+        result=format_plan(goals,free,*plan(goals,heavy,free,{},10,20))
+        del drafts[user]
+        return [{'type':'text','text':s} for s in (result if isinstance(result,list) else [result])]
+    return question('เลือกขั้นตอนถัดไป','เพิ่มวิชา','เลือกวัน','ดูสรุป')
+
+
 def send_replies(events, token):
     for event in events:
         if not isinstance(event, dict) or event.get('type') != 'message':
@@ -209,10 +306,12 @@ def send_replies(events, token):
                 or not isinstance(message.get('text'), str) or not isinstance(reply_token, str)
                 or not reply_token):
             continue
-        result = reply_text(message['text'])
-        messages = result if isinstance(result, list) else [result]
+        source = event.get('source', {})
+        user = source.get('userId') if source.get('type') == 'user' else None
+        with form_lock:
+            messages = form(user, message['text'])
         body = json.dumps({'replyToken': reply_token,
-                           'messages': [{'type': 'text', 'text': item} for item in messages]}).encode()
+                           'messages': messages}).encode()
         request = Request('https://api.line.me/v2/bot/message/reply', data=body,
                           headers={'Authorization': f'Bearer {token}', 'Content-Type': 'application/json'})
         try:
