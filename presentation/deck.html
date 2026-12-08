@@ -4,72 +4,217 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>โหมดนำเสนอ | Chatbot ช่วยจัดการเวลาอ่านหนังสือ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/presentation/style.css">
   <link rel="stylesheet" href="/presentation/deck.css">
   <script defer src="/presentation/deck.js"></script>
 </head>
 <body class="deck">
-  <main class="stage" id="stage" tabindex="-1" aria-label="สไลด์นำเสนอโครงงาน">
-    <nav class="deck-topics" id="topics" lang="en" aria-label="หัวข้อการนำเสนอ" hidden></nav>
-    <div class="deck-slides">
-    <section class="slide title-slide" data-topic="Overview">
-      <div class="slide-copy">
-        <p class="eyebrow">โครงงานคณิตศาสตร์และคอมพิวเตอร์</p>
-        <h1><em>Chatbot</em><br>ช่วยจัดการเวลาอ่านหนังสือ</h1>
-        <p class="slide-note">นายพงศ์กร สงวนอิ่ม</p>
-      </div>
-      <div class="book-scene"><div class="notebook"><img src="/presentation/logo.jpg" alt="โลโก้ SOP TID MAHALAI" width="1024" height="1024"><i class="elastic" aria-hidden="true"></i></div><i class="pencil" aria-hidden="true"></i></div>
-    </section>
-    <section class="slide problem-slide" data-topic="Challenge">
-      <div class="slide-copy">
-        <p class="eyebrow">ปัญหาที่โครงงานแก้</p>
-        <h2>รู้ว่าต้องอ่านอะไร<br>แต่จะอ่านตอนไหน?</h2>
-        <p class="slide-note">เวลาว่างแต่ละวันไม่เท่ากัน บอตจึงช่วยแบ่งเวลาให้แต่ละวิชา และบอกเวลาที่ต้องเพิ่มเมื่ออ่านไม่ครบตามเป้า</p>
-      </div>
-      <div class="formula" aria-label="เป้าหมายรายวิชาบวกเวลาว่าง เท่ากับแผนอ่านรายสัปดาห์">
-        <span>เป้าหมายรายวิชา</span><span>+ เวลาว่าง</span><strong>= แผนอ่านรายสัปดาห์</strong>
-      </div>
-    </section>
-    <section class="slide" data-scene="demo" data-topic="Planning">
-      <div class="slide-copy">
-        <p class="eyebrow">เริ่มจัดแผนใน LINE</p>
-        <h2>บอกเป้าหมาย<br>ด้วยภาษาที่ใช้จริง</h2>
-        <p class="slide-note">เลือกตอบแบบสอบถาม หรือพิมพ์วิชา เป้าหมาย และช่วงเวลาว่างในข้อความเดียว</p>
-      </div>
-      <div class="slide-media">
-        <img src="/presentation/line-start.png" alt="เมนูเริ่มจัดแผนใน LINE">
-        <img src="/presentation/line-chat.png" alt="แชตที่ผู้ใช้บอกเป้าหมายและเวลาว่าง">
-      </div>
-    </section>
-    <section class="slide" data-scene="review" data-topic="Review">
-      <div class="slide-copy">
-        <p class="eyebrow">ตรวจแผนก่อนสร้างตาราง</p>
-        <h2>คณิต 60 นาที<br>ชีววิทยา 90 นาที</h2>
-        <p class="slide-note">บอตสรุปวิชา ระดับความยาก ช่วงเวลาว่าง และโน้ตให้ตรวจก่อนกดสร้างตาราง</p>
-      </div>
-      <div class="slide-media">
-        <img src="/presentation/line-review.png" alt="หน้าตรวจวิชา เวลาว่าง และโน้ตก่อนสร้างตาราง">
-      </div>
-    </section>
-    <section class="slide" data-scene="result" data-topic="Results">
-      <div class="slide-copy">
-        <p class="eyebrow">ผลจากการใช้งานจริง</p>
-        <h2><em>150</em> นาที<br>ใน 3 วัน</h2>
-        <p class="slide-note">ดูสรุปรายสัปดาห์แล้วปัดดูช่วงอ่านรายวัน เช่น ชีววิทยาวันจันทร์ เวลา 20:00–20:49</p>
-      </div>
-      <div class="slide-media">
-        <img src="/presentation/line-week.png" alt="สรุปแผนอ่าน 150 นาทีใน 3 วัน">
-        <div class="detail-print"><img src="/presentation/line-day.png" alt="ตารางรายวันแสดงช่วงอ่านวิชาชีววิทยา"></div>
-      </div>
-    </section>
-    <section class="slide closing-slide" data-topic="Credits">
-      <div class="slide-copy">
-        <p class="eyebrow">โครงงานคณิตศาสตร์และคอมพิวเตอร์</p>
-        <h2>ขอบคุณครับ</h2>
-        <p class="slide-note">นายพงศ์กร สงวนอิ่ม</p>
-      </div>
-    </section>
+  <main class="stage" id="stage" tabindex="-1" data-slide="0" data-direction="forward" aria-label="สไลด์นำเสนอโครงงาน">
+    <!-- Persistent Ambient Background Layers (Match & Move) -->
+    <div class="stage-bg" aria-hidden="true">
+      <div class="bg-grid"></div>
+      <div class="bg-sun"></div>
+      <div class="bg-orb bg-orb-1"></div>
+      <div class="bg-orb bg-orb-2"></div>
+      <div class="bg-vignette"></div>
     </div>
+
+    <!-- Top Persistent Web Navigation Chrome -->
+    <header class="deck-header">
+      <nav class="deck-topics" id="topics" aria-label="หัวข้อการนำเสนอ">
+        <span class="nav-indicator" id="nav-indicator" aria-hidden="true"></span>
+      </nav>
+      <div class="deck-brand-bar">
+        <span class="deck-brand">Sobtidmahalai</span>
+        <button type="button" class="deck-close" id="deck-close" aria-label="ออกจากโหมดนำเสนอ" title="ออกจากโหมดนำเสนอ (Esc)">✕</button>
+      </div>
+    </header>
+
+    <!-- Main Asymmetric Split Canvas -->
+    <div class="deck-canvas">
+      <!-- Left Column: Cross-Sliding Narrative Copy -->
+      <div class="copy-stack" id="copy-stack">
+        <section class="slide-copy" data-index="0" data-topic="หน้าแรก" data-badge="โครงงานคณิตศาสตร์และคอมพิวเตอร์">
+          <p class="eyebrow">โครงงานคณิตศาสตร์และคอมพิวเตอร์</p>
+          <h1>การจัดตารางอ่านหนังสือ<br>สอบเข้ามหาลัยรายสัปดาห์<br><span class="accent-line">ผ่านแชตบอต LINE</span></h1>
+          <p class="slide-note">Sobtidmahalai — ผู้ช่วยวางแผนอ่านหนังสืออัตโนมัติที่ปรับตารางตามเวลาว่างจริงของแต่ละวัน</p>
+          <p class="presenter-line">โดย นายพงศ์กร สงวนอิ่ม</p>
+          <div class="hero-cta-wrap">
+            <button type="button" class="hero-cta" id="hero-start">
+              <span class="cta-halo" aria-hidden="true"></span>
+              <span class="cta-label">เริ่มนำเสนอ</span>
+              <span class="cta-arrow" aria-hidden="true">→</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="slide-copy" data-index="1" data-topic="ปัญหา" data-badge="แนวคิดหลัก">
+          <p class="eyebrow">ปัญหาที่โครงงานแก้</p>
+          <h2>รู้ว่าต้องอ่านอะไร<br>แต่จะอ่านตอนไหน?</h2>
+          <p class="slide-note">เวลาว่างแต่ละวันของนักเรียนไม่เท่ากัน การจัดสรรเวลาให้ครบทุกวิชาและสมดุลตามความยากจึงทำได้ยาก</p>
+          <p class="slide-note">แชตบอตจึงนำเป้าหมายรายวิชากับเวลาว่างจริงมาคำนวณเป็นแผนอ่านรายสัปดาห์ พร้อมแจ้งเวลาที่ต้องเพิ่มเมื่ออ่านไม่ครบตามเป้า</p>
+        </section>
+
+        <section class="slide-copy" data-index="2" data-topic="เริ่มจัดแผน" data-badge="LINE OA">
+          <p class="eyebrow">เริ่มจัดแผนใน LINE</p>
+          <h2>บอกเป้าหมาย<br>ด้วยภาษาที่ใช้จริง</h2>
+          <p class="slide-note">ผู้ใช้สามารถเลือกตอบแบบสอบถามทีละขั้น หรือพิมพ์ชื่อวิชา เวลาที่อยากอ่าน และช่วงเวลาว่างทั้งหมดในข้อความเดียว</p>
+          <p class="slide-note">ระบบจะช่วยดึงข้อมูลสำคัญและถามระดับความยากเพิ่มเติมเพื่อให้จัดลำดับได้อย่างเหมาะสม</p>
+        </section>
+
+        <section class="slide-copy" data-index="3" data-topic="ตรวจแผน" data-badge="ตรวจสอบก่อนสร้าง">
+          <p class="eyebrow">ตรวจแผนก่อนสร้างตาราง</p>
+          <h2>คณิต 60 นาที<br>ชีววิทยา 90 นาที</h2>
+          <p class="slide-note">ก่อนสร้างตารางจริง บอตจะสรุปรายวิชา ระดับความยาก ช่วงเวลาว่าง และโน้ตสำคัญประจำสัปดาห์ให้ตรวจสอบและแก้ไขได้ทันที</p>
+          <p class="slide-note">มั่นใจได้ว่าแผนที่สร้างตรงกับความต้องการและพร้อมใช้งานจริง</p>
+        </section>
+
+        <section class="slide-copy" data-index="4" data-topic="ผลลัพธ์" data-badge="150 นาที / 3 วัน">
+          <p class="eyebrow">ผลจากการใช้งานจริง</p>
+          <h2><span class="metric-em">150</span> นาที<br>ใน 3 วัน</h2>
+          <p class="slide-note">แสดงภาพรวมรายสัปดาห์พร้อมปัดดูช่วงเวลาอ่านรายวันอย่างละเอียด เช่น วิชาชีววิทยา วันจันทร์ เวลา 20:00–20:49 น.</p>
+          <p class="slide-note">ช่วยลดภาระการวางแผนและทำให้ลงมืออ่านหนังสือได้สม่ำเสมอขึ้น</p>
+        </section>
+
+        <section class="slide-copy" data-index="5" data-topic="ผู้จัดทำ" data-badge="ขอบคุณครับ">
+          <p class="eyebrow">โครงงานคณิตศาสตร์และคอมพิวเตอร์</p>
+          <h2>ขอบคุณครับ</h2>
+          <p class="slide-note">จัดทำโดย นายพงศ์กร สงวนอิ่ม<br>แชตบอตช่วยจัดการเวลาอ่านหนังสือ — Sobtidmahalai</p>
+          <div class="hero-cta-wrap">
+            <button type="button" class="hero-cta secondary-cta" id="hero-restart">
+              <span class="cta-arrow" aria-hidden="true">←</span>
+              <span class="cta-label">กลับไปหน้าแรก</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Persistent Match & Move Morphing Visual Stage -->
+      <div class="visual-stage" id="visual-stage" aria-hidden="true">
+        <!-- Corner-Bracket Morphing Tag (inspired by [ Spain ] in reference) -->
+        <div class="stage-badge" id="stage-badge">
+          <span class="bracket">[</span>
+          <span class="badge-text" id="badge-text">โครงงานคณิตศาสตร์และคอมพิวเตอร์</span>
+          <span class="bracket">]</span>
+        </div>
+
+        <!-- Prop 1: Weekly Planner Card (echoing Canva slide's แผนอ่านสัปดาห์นี้) -->
+        <div class="prop prop-planner">
+          <div class="planner-head">
+            <img class="planner-logo" src="/presentation/logo.jpg" alt="" width="1024" height="1024">
+            <div>
+              <strong>แผนอ่านสัปดาห์นี้</strong>
+              <span>Sobtidmahalai Bot</span>
+            </div>
+          </div>
+          <div class="planner-rows">
+            <div class="planner-row">
+              <span>จันทร์</span>
+              <div class="bar-track">
+                <i class="bar bar-primary" style="--w: 62%"></i>
+                <i class="bar bar-accent" style="--w: 28%"></i>
+              </div>
+            </div>
+            <div class="planner-row">
+              <span>พุธ</span>
+              <div class="bar-track">
+                <i class="bar bar-primary" style="--w: 44%"></i>
+                <i class="bar bar-accent" style="--w: 46%"></i>
+              </div>
+            </div>
+            <div class="planner-row">
+              <span>เสาร์</span>
+              <div class="bar-track">
+                <i class="bar bar-primary" style="--w: 74%"></i>
+                <i class="bar bar-accent" style="--w: 20%"></i>
+              </div>
+            </div>
+          </div>
+          <div class="planner-foot">
+            <span>คณิตศาสตร์ 60 น.</span>
+            <span>ชีววิทยา 90 น.</span>
+          </div>
+        </div>
+
+        <!-- Prop 2: Tilted Formula Cards (Slide 1) -->
+        <div class="prop prop-formula">
+          <div class="formula-card f-1">
+            <span class="f-tag">01</span>
+            <strong>เป้าหมายรายวิชา</strong>
+            <small>วิชาที่ต้องอ่าน • ระยะเวลา • ความยาก</small>
+          </div>
+          <div class="formula-card f-2">
+            <span class="f-tag">+</span>
+            <strong>เวลาว่างแต่ละวัน</strong>
+            <small>ช่วงเวลาที่สะดวกจริงในแต่ละสัปดาห์</small>
+          </div>
+          <div class="formula-card f-3">
+            <span class="f-tag">=</span>
+            <strong>แผนอ่านรายสัปดาห์</strong>
+            <small>ตารางอ่านที่ลงตัว พร้อมแจ้งเตือนเวลาขาด</small>
+          </div>
+        </div>
+
+        <!-- Prop 3-7: Persistent Polaroid Stack (Match & Move across Slides 2, 3, 4) -->
+        <figure class="prop polaroid p-start">
+          <div class="polaroid-frame">
+            <img src="/presentation/line-start.png" alt="เมนูเริ่มจัดแผนใน LINE">
+          </div>
+          <figcaption>เมนูเริ่มจัดแผนใน LINE</figcaption>
+        </figure>
+
+        <figure class="prop polaroid p-chat">
+          <div class="polaroid-frame">
+            <img src="/presentation/line-chat.png" alt="แชตบอกเป้าหมายและเวลาว่าง">
+          </div>
+          <figcaption>พิมพ์เป้าหมายด้วยภาษาธรรมชาติ</figcaption>
+        </figure>
+
+        <figure class="prop polaroid p-review">
+          <div class="polaroid-frame">
+            <img src="/presentation/line-review.png" alt="หน้าตรวจสอบข้อมูลก่อนสร้างตาราง">
+          </div>
+          <figcaption>สรุปวิชาและเวลาว่างก่อนสร้าง</figcaption>
+        </figure>
+
+        <figure class="prop polaroid p-week">
+          <div class="polaroid-frame">
+            <img src="/presentation/line-week.png" alt="สรุปแผนอ่าน 150 นาทีใน 3 วัน">
+          </div>
+          <figcaption>ภาพรวม 150 นาที ใน 3 วัน</figcaption>
+        </figure>
+
+        <figure class="prop polaroid p-day">
+          <div class="polaroid-frame detail-crop">
+            <img src="/presentation/line-day.png" alt="ตารางรายวันแสดงช่วงอ่านวิชาชีววิทยา">
+          </div>
+          <figcaption>วันจันทร์ • ชีววิทยา 20:00–20:49</figcaption>
+        </figure>
+
+        <!-- Prop 8: Closing Emblem (Slide 5) -->
+        <div class="prop prop-closing">
+          <div class="closing-medallion">
+            <img src="/presentation/logo.jpg" alt="โลโก้ Sobtidmahalai" width="1024" height="1024">
+          </div>
+          <p class="closing-caption">Sobtidmahalai</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Persistent Web Pagination Chrome (← • • • •  ...  →) -->
+    <footer class="deck-footer">
+      <div class="deck-nav-left">
+        <button type="button" class="nav-arrow" id="prev-slide" aria-label="สไลด์ก่อนหน้า">←</button>
+        <div class="deck-dots" id="deck-dots" role="tablist" aria-label="เลือกสไลด์"></div>
+      </div>
+      <div class="deck-nav-right">
+        <span class="slide-counter" id="slide-counter" aria-live="polite">01 / 06</span>
+        <button type="button" class="nav-arrow" id="next-slide" aria-label="สไลด์ถัดไป">→</button>
+      </div>
+    </footer>
   </main>
 </body>
 </html>
