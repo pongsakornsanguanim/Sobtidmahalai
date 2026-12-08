@@ -13,7 +13,7 @@
   overflow: hidden;
   background: var(--deck-bg);
   color: var(--deck-ink);
-  font-family: Arial, "Sarabun", "Thonburi", sans-serif;
+  font-family: Arial, sans-serif;
 }
 
 .stage {
