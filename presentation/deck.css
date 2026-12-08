@@ -13,7 +13,7 @@
   overflow: hidden;
   background: var(--deck-bg);
   color: var(--deck-ink);
-  font-family: Arial, sans-serif;
+  font-family: "Noto Sans Thai", "Noto Sans", Arial, sans-serif;
 }
 
 .stage {
@@ -305,7 +305,7 @@
   line-height: 1.24;
   font-weight: 700;
   color: var(--deck-ink);
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 }
 
 .slide-copy h2 {
@@ -313,7 +313,7 @@
   line-height: 1.18;
   font-weight: 700;
   color: var(--deck-ink);
-  letter-spacing: -0.015em;
+  letter-spacing: 0;
 }
 
 .accent-line {
