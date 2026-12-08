@@ -13,9 +13,13 @@ from contextlib import closing
 from datetime import datetime, time, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
+from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from string import Template
 from threading import Event, Lock, Thread
 from urllib.error import HTTPError
+from urllib.parse import urlsplit
 from uuid import uuid4
 from urllib.request import Request, urlopen
 
@@ -1427,11 +1431,58 @@ def send_replies(events, token, store):
             print(f'LINE reply failed ({getattr(error, "code", type(error).__name__)})', file=sys.stderr)
 
 
+def presentation_pages():
+    directory = Path(__file__).resolve().with_name('presentation')
+
+    def resource_card(title, env_name):
+        url = os.getenv(env_name, '').strip()
+        try:
+            parsed = urlsplit(url)
+            host = parsed.hostname if parsed.scheme == 'https' else None
+        except ValueError:
+            host = None
+        if host:
+            return (f'<a class="resource" href="{escape(url)}"><h3>{title}</h3>'
+                    '<span>เปิดดูเอกสาร</span></a>')
+        return (f'<div class="resource"><h3>{title}</h3>'
+                '<span>รอเพิ่มลิงก์</span></div>')
+
+    deck = (directory / 'deck.html').read_text(encoding='utf-8')
+    deck_stage = deck.split('<body class="deck">', 1)[1].split('</body>', 1)[0]
+    page = Template((directory / 'index.html').read_text(encoding='utf-8')).substitute(
+        deck_stage=deck_stage,
+        report_card=resource_card('เล่มโครงงาน', 'PROJECT_REPORT_URL'),
+    )
+    return {
+        '/': ('text/html; charset=utf-8', page.encode('utf-8')),
+        '/present': ('text/html; charset=utf-8', deck.encode('utf-8')),
+        '/presentation/deck.css': ('text/css; charset=utf-8', (directory / 'deck.css').read_bytes()),
+        '/presentation/deck.js': ('text/javascript; charset=utf-8', (directory / 'deck.js').read_bytes()),
+        '/presentation/style.css': ('text/css; charset=utf-8', (directory / 'style.css').read_bytes()),
+        '/presentation/reveal.js': ('text/javascript; charset=utf-8', (directory / 'reveal.js').read_bytes()),
+        '/presentation/logo.jpg': ('image/jpeg', (directory / 'logo.jpg').read_bytes()),
+        **{
+            f'/presentation/{name}.png': ('image/png', (directory / f'{name}.png').read_bytes())
+            for name in ('line-start', 'line-chat', 'line-review', 'line-week', 'line-day')
+        },
+    }
+
+
 def serve(secret, token, port):
+    pages = presentation_pages()
     store = ScheduleStore(os.getenv('STUDY_DB_PATH', 'study_schedules.sqlite3'))
     with ThreadPoolExecutor(max_workers=4) as workers:
         class Webhook(BaseHTTPRequestHandler):
             def do_GET(self):
+                page = pages.get(self.path.partition('?')[0])
+                if page:
+                    content_type, body = page
+                    self.send_response(200)
+                    self.send_header('Content-Type', content_type)
+                    self.send_header('Content-Length', str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
                 self.respond(200 if self.path == '/health' else 404)
 
             def respond(self, status):

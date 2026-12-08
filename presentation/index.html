@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="โครงงานคณิตศาสตร์และคอมพิวเตอร์เรื่อง Chatbot ช่วยจัดการเวลาอ่านหนังสือ">
+  <title>Chatbot ช่วยจัดการเวลาอ่านหนังสือ</title>
+  <link rel="stylesheet" href="/presentation/style.css">
+  <link rel="stylesheet" href="/presentation/deck.css">
+  <script defer src="/presentation/reveal.js"></script>
+  <script defer src="/presentation/deck.js"></script>
+</head>
+<body>
+  <header class="hero" id="top">
+    <nav class="wrap" aria-label="เมนูหลัก">
+      <a class="brand" href="#top">Sobtidmahalai</a>
+      <a id="open-presentation" class="present-button" href="/present">เข้าสู่โหมดนำเสนอ</a>
+    </nav>
+    <div class="hero-inner wrap">
+      <div class="sign">
+        <img class="logo" src="/presentation/logo.jpg" alt="โลโก้ SOP TID MAHALAI" width="1024" height="1024">
+        <p class="eyebrow">โครงงานคณิตศาสตร์และคอมพิวเตอร์</p>
+        <h1><span>Chatbot</span> ช่วยจัดการเวลาอ่านหนังสือ</h1>
+      </div>
+      <a class="scroll-link" href="#problem">รู้จักโครงงาน</a>
+    </div>
+  </header>
+  <main>
+    <section class="wrap section split" id="problem" data-reveal>
+      <div>
+        <p class="eyebrow">ปัญหาที่โครงงานแก้</p>
+        <h2>รู้ว่าต้องอ่านอะไร<br>แต่จะอ่านตอนไหน?</h2>
+      </div>
+      <p class="lead">เมื่อเวลาว่างแต่ละวันไม่เท่ากัน การแบ่งเวลาให้ครบทุกวิชาทำได้ยาก บอตช่วยนำเป้าหมายรายวิชากับเวลาว่างมาจัดเป็นตารางเดียว และบอกเวลาที่ต้องเพิ่มหากอ่านไม่ครบตามเป้า</p>
+    </section>
+    <section class="demo" id="example">
+      <div class="wrap section split" data-reveal>
+        <div>
+          <p class="eyebrow">ตัวอย่างการใช้งาน</p>
+          <h2>จากข้อความในแชต<br>เป็นตารางอ่าน</h2>
+          <p class="lead">ผู้ใช้พิมพ์ใน LINE ว่าอยากอ่านคณิตศาสตร์ 60 นาที และชีววิทยา 90 นาที พร้อมบอกวันว่างและขอเน้นชีววิทยาเพื่อเตรียมสอบ บอตถามระดับความยากก่อนสรุปให้ตรวจ</p>
+        </div>
+        <a class="screenshot" href="/presentation/line-chat.png"><img src="/presentation/line-chat.png" width="1206" height="2622" loading="lazy" alt="เปิดภาพแชต LINE ที่ผู้ใช้พิมพ์เป้าหมายและเวลาว่าง แล้วบอตถามระดับความยาก"></a>
+      </div>
+    </section>
+    <section class="wrap section" id="workflow" data-reveal>
+      <p class="eyebrow">วิธีการทำงาน</p>
+      <h2>สร้างแผนอ่านในสามขั้น</h2>
+      <p class="lead">กดที่ภาพเพื่อเปิดภาพเต็ม</p>
+      <ol class="steps">
+        <li><h3>รับข้อมูล</h3><p>เริ่มจัดแผน แล้วเลือกตอบแบบสอบถามหรือพิมพ์เป้าหมาย วิชา และเวลาว่างใน LINE</p><a class="screenshot" href="/presentation/line-start.png"><img src="/presentation/line-start.png" width="1206" height="2622" loading="lazy" alt="เปิดภาพเมนูเริ่มจัดแผนและตัวเลือกสองวิธีใน LINE"></a></li>
+        <li><h3>ตรวจข้อมูลแล้วสร้างตาราง</h3><p>ตรวจวิชา ระดับความยาก เวลาว่าง และโน้ตประจำสัปดาห์ แล้วกดสร้างตาราง</p><a class="screenshot" href="/presentation/line-review.png"><img src="/presentation/line-review.png" width="1206" height="2622" loading="lazy" alt="เปิดภาพสรุปข้อมูลก่อนกดสร้างตาราง"></a></li>
+        <li><h3>เปิดแผนและดูตารางรายวัน</h3><p>บอตสร้างแผนอ่านรวม 150 นาทีใน 3 วัน จากนั้นปัดดูช่วงอ่านของแต่ละวันได้</p><div class="screenshot-pair"><a class="screenshot" href="/presentation/line-week.png"><img src="/presentation/line-week.png" width="1206" height="2622" loading="lazy" alt="เปิดภาพสรุปแผนอ่านรวม 150 นาทีใน 3 วัน"></a><a class="screenshot" href="/presentation/line-day.png"><img src="/presentation/line-day.png" width="1206" height="2622" loading="lazy" alt="เปิดภาพตารางรายวัน วันจันทร์อ่านชีววิทยา 20:00 ถึง 20:49"></a></div></li>
+      </ol>
+    </section>
+    <section class="resources" id="resources">
+      <div class="wrap section" data-reveal>
+        <h2>สื่อและเอกสารโครงงาน</h2>
+        <div class="resource-grid">
+          $report_card
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap footer-inner">
+      <h2>ผู้จัดทำโครงงาน</h2>
+      <p>นายพงศ์กร สงวนอิ่ม</p>
+    </div>
+  </footer>
+  <dialog id="presentation-dialog" aria-label="โหมดนำเสนอ">
+    <div class="deck">$deck_stage</div>
+  </dialog>
+</body>
+</html>
