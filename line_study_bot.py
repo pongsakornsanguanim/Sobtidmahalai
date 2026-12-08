@@ -88,13 +88,16 @@ def openai_text(text, instructions, max_tokens, timeout, *, as_json=False):
     key = os.getenv('OPENAI_API_KEY')
     if not key:
         return ''
+    model = os.getenv('OPENAI_TIME_MODEL', 'gpt-6-luna')
     payload = {
-        'model': os.getenv('OPENAI_TIME_MODEL', 'gpt-4.1-mini'),
+        'model': model,
         'store': False,
         'max_output_tokens': max_tokens,
         'instructions': instructions,
         'input': text,
     }
+    if model == 'gpt-6-luna':
+        payload['reasoning'] = {'effort': 'none'}
     if as_json:
         payload['text'] = {'format': {'type': 'json_object'}}
     request = Request('https://api.openai.com/v1/responses', data=json.dumps(payload).encode(),
