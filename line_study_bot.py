@@ -21,17 +21,21 @@ from urllib.request import Request, urlopen
 
 DAYS = ('จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์')
 DAY_PATTERN = '|'.join(DAYS)
+SUBJECT_NAMES = {'คณิต': 'คณิตศาสตร์', 'ฟิสิกส์': 'ฟิสิกส์', 'อังกฤษ': 'ภาษาอังกฤษ',
+                 'ไทย': 'ภาษาไทย', 'เคมี': 'เคมี', 'ชีวะ': 'ชีววิทยา'}
+GOAL_MET = 'ด้วยเวลาว่างในสัปดาห์นี้จะสามารถอ่านหนังสือได้ครบตามเป้าหมายครับ'
+SHORTFALL_TITLE = 'เวลาที่ต้องเพิ่มเพื่ออ่านครบตามเป้าหมาย'
 THAI_DIGITS = str.maketrans('๐๑๒๓๔๕๖๗๘๙', '0123456789')
 CLOCK = r'(?:[01]?\d|2[0-3]):[0-5]\d'
-EXAMPLE = """คณิต 4 ชม. หนัก / ฟิสิกส์ 3 ชม. หนัก / อังกฤษ 2 ชม. เบา / ไทย 1 ชม. เบา
-เวลาว่าง จันทร์ 90 / อังคาร 60 / พุธ 120 / พฤหัสบดี 60 / ศุกร์ 90 / เสาร์ 150 / อาทิตย์ 150 นาที
+EXAMPLE = """คณิตศาสตร์ 4 ชม. ยาก / ฟิสิกส์ 3 ชม. ยาก / ภาษาอังกฤษ 2 ชม. ง่าย / ภาษาไทย 1 ชม. ง่าย
+เวลาว่าง วันจันทร์ 90 / วันอังคาร 60 / วันพุธ 120 / วันพฤหัสบดี 60 / วันศุกร์ 90 / วันเสาร์ 150 / วันอาทิตย์ 150 นาที
 พัก 10
 เกณฑ์หนัก 20
-วันจันทร์เริ่มด้วยคณิต"""
+วันจันทร์เริ่มด้วยคณิตศาสตร์"""
 HELP = ('ส่งเป้าหมายและเวลาว่างตามตัวอย่างนี้\n\n' + EXAMPLE
-        + '\n\nระบุเวลาจริงได้ เช่น จันทร์ 18:00–20:00 กินข้าว 19:00–19:30'
+        + '\n\nระบุเวลาจริงได้ เช่น วันจันทร์ 18:00–20:00 กินข้าว 19:00–19:30'
         + '\nถ้าว่างเวลาเดียวกันทั้งสัปดาห์ เช่น ว่างทุกวันช่วง 19:00–21:00'
-        + '\nวันที่ไม่ได้ระบุถือว่าว่าง 0 นาที ถ้าไม่ระบุระดับจะใช้ระดับเบา')
+        + '\nวันที่ไม่ได้ระบุถือว่าว่าง 0 นาที ถ้าไม่ระบุระดับจะใช้ระดับง่าย')
 
 
 def interval(text):
@@ -132,6 +136,10 @@ def conversational_interval(text, use_ai=False):
     raise ValueError('ขอเวลาเริ่มและเวลาจบในวันเดียวกันนะครับ เช่น 1 ทุ่มถึง 2 ทุ่ม หรือ 19:00–20:00')
 
 
+def full_subject(name):
+    return SUBJECT_NAMES.get(name, name)
+
+
 def parse(text):
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     if len(lines) < 2:
@@ -139,30 +147,30 @@ def parse(text):
     goals, heavy, free, locks = {}, set(), {}, {}
     rest, threshold = 10, 20
     subjects = re.sub(r'^สัปดาห์นี้อยากอ่าน\s*|^เป้าหมาย\s*[:：]?\s*', '', lines[0])
-    pattern = r'([^/\d]+?)\s*(\d+(?:\.\d+)?)\s*(ชม\.?|ชั่วโมง|นาที)\s*(หนัก|เบา)?'
+    pattern = r'([^/\d]+?)\s*(\d+(?:\.\d+)?)\s*(ชม\.?|ชั่วโมง|นาที)\s*(ยาก|ง่าย|หนัก|เบา)?'
     position = 0
     for match in re.finditer(pattern, subjects):
         if subjects[position:match.start()].strip(' /,'):
             raise ValueError('ตรวจรูปแบบเป้าหมายรายวิชา')
         position = match.end()
         name, amount, unit, level = match.groups()
-        name = name.strip(' /,')
+        name = full_subject(name.strip(' /,'))
         value = Fraction(amount) * (1 if unit == 'นาที' else 60)
         if (not name or name.endswith(('-', '−', '+')) or len(name) > 30
                 or name in goals or not 1 <= value <= 10080 or value.denominator != 1):
             raise ValueError('ใช้ชื่อวิชาไม่ซ้ำและระบุเป้าหมายเป็นเวลาที่แปลงเป็นนาทีเต็มได้')
         goals[name] = int(value)
-        if level == 'หนัก':
+        if level in ('ยาก', 'หนัก'):
             heavy.add(name)
     if not goals or len(goals) > 12 or subjects[position:].strip(' /,'):
-        raise ValueError('กรอก 1–12 วิชา เช่น คณิต 4 ชม. หนัก / อังกฤษ 2 ชม. เบา')
+        raise ValueError('กรอก 1–12 วิชา เช่น คณิตศาสตร์ 4 ชม. ยาก / ภาษาอังกฤษ 2 ชม. ง่าย')
     availability = re.sub(r'^เวลาว่าง\s*[:：]?\s*', '', lines[1]).replace('พฤหัส ', 'พฤหัสบดี ')
     daily = re.fullmatch(r'(?:ว่าง\s*)?ทุกวัน\s*(?:ช่วง\s*)?(.+)', availability)
     parts_by_day = [f'{day} {daily[1]}' for day in DAYS] if daily else availability.split('/')
     for part in parts_by_day:
         match = re.fullmatch(rf'(?:วัน)?({DAY_PATTERN})\s+(.+)', part.strip())
         if not match or match[1] in free:
-            raise ValueError('ระบุวันละครั้ง เช่น จันทร์ 90 / อังคาร 60 นาที')
+            raise ValueError('ระบุวันละครั้ง เช่น วันจันทร์ 90 / วันอังคาร 60 นาที')
         day, value = match.groups()
         if re.fullmatch(r'\d+\s*(?:นาที)?', value):
             length = int(value.split('นาที')[0])
@@ -193,22 +201,27 @@ def parse(text):
             else:
                 threshold = value
         elif (match := re.fullmatch(rf'(?:วัน)?({DAY_PATTERN})\s*เริ่มด้วย\s*(.+)', option)):
-            if match[2] not in goals or not free.get(match[1], (False, []))[1] or match[1] in locks:
+            subject = full_subject(match[2])
+            if subject not in goals or not free.get(match[1], (False, []))[1] or match[1] in locks:
                 raise ValueError('วันที่ล็อกต้องมีเวลาว่าง และวิชาที่ล็อกต้องอยู่ในเป้าหมาย')
-            locks[match[1]] = match[2]
+            locks[match[1]] = subject
         else:
-            raise ValueError('ตรวจบรรทัดตั้งค่า เช่น พัก 10 หรือ วันจันทร์เริ่มด้วยคณิต')
+            raise ValueError('ตรวจบรรทัดตั้งค่า เช่น พัก 10 หรือ วันจันทร์เริ่มด้วยคณิตศาสตร์')
     return goals, heavy, free, locks, rest, threshold
 
 
 def plan(goals, heavy, free, locks, rest, threshold):
     best = None
-    for max_session in (35, 40, 45, 50, 55, 60):
+    weights = {name: 2 if name in heavy else 1 for name in goals}
+    configurations = [(maximum, first) for maximum in (35, 45, 55, 60)
+                      for first in (1, 5, 15, None, maximum)]
+    for max_session, first_session in configurations:
         for extra_break in (False, True):
             for alternate in (False, True):
                 remaining = goals.copy()
                 schedule, heavy_pairs = {}, 0
-                for day in DAYS:
+                for index, day in enumerate(DAYS):
+                    future_locks = Counter(locks[future] for future in DAYS[index + 1:] if future in locks)
                     sessions = schedule[day] = []
                     for start, end in free.get(day, (False, []))[1]:
                         cursor = start
@@ -217,19 +230,31 @@ def plan(goals, heavy, free, locks, rest, threshold):
                             if previous:
                                 cursor = max(cursor, previous[2] + rest)
                             choices = []
+                            pending = sum(remaining[name] == goals[name] and not future_locks[name]
+                                          for name in goals)
                             for name, left in remaining.items():
                                 if not sessions and day in locks and name != locks[day]:
                                     continue
                                 adjacent_heavy = bool(previous and previous[0] in heavy and name in heavy)
                                 begin = max(cursor, previous[2] + threshold) if adjacent_heavy and extra_break else cursor
                                 # Reserve one minute for each future locked start of this subject.
-                                reserve = sum(locks.get(future) == name for future in DAYS[DAYS.index(day)+1:])
-                                length = min(left - reserve, max_session, end - begin)
+                                reserve = future_locks[name]
+                                first_read = left == goals[name] and not reserve
+                                limit = max_session
+                                other_unread = pending - int(first_read)
+                                if other_unread and (first_read or not sessions and day in locks):
+                                    if first_session is None:
+                                        # Leave room in this window for the other subjects and their breaks.
+                                        limit = min(limit, max(1, end - begin - other_unread * (rest + 1)))
+                                    else:
+                                        limit = first_session
+                                length = min(left - reserve, limit, end - begin)
                                 if length <= 0:
                                     continue
                                 penalty = int(adjacent_heavy and begin - previous[2] < threshold)
-                                ratio = Fraction(left, goals[name])
-                                rank = (-penalty, ratio, length) if alternate else (length, ratio, -penalty)
+                                priority = weights[name] * Fraction(left, goals[name])
+                                rank = ((first_read, -penalty, priority, length) if alternate
+                                        else (first_read, priority, length, -penalty))
                                 choices.append((rank, name, begin, length, penalty))
                             if not choices:
                                 break
@@ -240,7 +265,10 @@ def plan(goals, heavy, free, locks, rest, threshold):
                             heavy_pairs += penalty
                 if any(not schedule[day] or schedule[day][0][0] != name for day, name in locks.items()):
                     continue
-                score = (sum(remaining.values()), max(Fraction(remaining[s], goals[s]) for s in goals), heavy_pairs)
+                unread = sum(remaining[name] == goals[name] for name in goals)
+                score = (unread, sum(remaining.values()),
+                         sum(weights[name] * remaining[name] for name in goals),
+                         max(Fraction(remaining[name], goals[name]) for name in goals), heavy_pairs)
                 session_count = sum(map(len, schedule.values()))
                 if best is None or (score, session_count) < (best[0], best_session_count):
                     best = score, schedule, remaining
@@ -255,11 +283,11 @@ def reply_text(text, save=None):
         return HELP
     try:
         goals, heavy, free, locks, rest, threshold = parse(text)
-        score, schedule, remaining = plan(goals, heavy, free, locks, rest, threshold)
+        _, schedule, remaining = plan(goals, heavy, free, locks, rest, threshold)
     except ValueError as error:
         return f'{error}\n\n{HELP}'
 
-    result = format_plan(goals, free, score, schedule, remaining)
+    result = format_plan(free, schedule, remaining)
     return save(result, free, schedule, goals, heavy, rest, threshold) if save else result
 
 
@@ -267,25 +295,28 @@ def clock(value):
     return f'{value // 60:02}:{value % 60:02}'
 
 
-def format_plan(goals, free, score, schedule, remaining):
-    output = ['ตารางอ่านหนังสือรายสัปดาห์']
-    output.append('\nสรุป (นาที)')
-    output += [f'{name} {goal-remaining[name]}/{goal} · ขาด {remaining[name]}' for name, goal in goals.items()]
-    output.append(f'ขาดรวม {score[0]} นาที · กิจกรรมหนักติดกัน {score[2]} คู่')
+def goal_summary(remaining):
+    shortfalls = [f'ขาด {full_subject(name)} {minutes:,} นาที'
+                  for name, minutes in remaining.items() if minutes]
+    return [SHORTFALL_TITLE, *shortfalls] if shortfalls else [GOAL_MET]
+
+
+def format_plan(free, schedule, remaining):
+    output = ['ตารางอ่านหนังสือรายสัปดาห์', '', *goal_summary(remaining)]
     for day, sessions in schedule.items():
         if not sessions:
-            output.append(f'\n{day} · ไม่มีช่วงอ่าน')
+            output.append(f'\nวัน{day} · ไม่มีช่วงอ่าน')
             continue
         timed = free[day][0]
-        output.append(f'\n{day}')
+        output.append(f'\nวัน{day}')
         last = 0
         for name, start, end in sessions:
             if timed:
-                output.append(f'{clock(start)}–{clock(end)} {name} ({end-start} นาที)')
+                output.append(f'{clock(start)}–{clock(end)} {full_subject(name)} ({end-start} นาที)')
             else:
                 if start > last:
                     output.append(f'พัก {start-last} นาที')
-                output.append(f'{name} {end-start} นาที')
+                output.append(f'{full_subject(name)} {end-start} นาที')
             last = end
     report = '\n'.join(output)
     if len(report) > 1900:
@@ -308,6 +339,20 @@ form_locks = tuple(Lock() for _ in range(64))
 THAILAND = timezone(timedelta(hours=7))
 
 
+def display_report(message):
+    legacy = re.compile(r'(?m)^สรุป \(นาที\)\n((?:[^\n]+\n)*?)ขาดรวม [^\n]*กิจกรรมหนักติดกัน[^\n]*')
+    match = legacy.search(message)
+    if match:
+        rows = [re.fullmatch(r'(.+) \d+/\d+ · ขาด (\d+)', line)
+                for line in match[1].splitlines()]
+        missing = {row[1]: int(row[2]) for row in rows if row}
+        message = message[:match.start()] + '\n'.join(goal_summary(missing)) + message[match.end():]
+    message = re.sub(rf'(?m)^({DAY_PATTERN})(?=\s*$| · ไม่มีช่วงอ่าน$)', r'วัน\1', message)
+    aliases = '|'.join(name for name, full in SUBJECT_NAMES.items() if name != full)
+    return re.sub(rf'(?m)^((?:{CLOCK}–{CLOCK} )?)({aliases})(?= \(?(?:\d+) นาที)',
+                  lambda match: match[1] + full_subject(match[2]), message)
+
+
 def week_start(now):
     day = now.astimezone(THAILAND).date()
     return day - timedelta(days=day.weekday())
@@ -327,7 +372,7 @@ def morning_summary(sessions, timed):
     if not timed:
         return 'วันนี้มีเวลาอ่านตามแผน แต่ยังไม่ได้ระบุเวลาเริ่ม–จบ พิมพ์ “ตาราง” เพื่อดูรายละเอียด'
     daily = 'ตารางอ่านหนังสือวันนี้\n' + '\n'.join(
-        f'{clock(start)}–{clock(end)} {name}' for name, start, end in sessions
+        f'{clock(start)}–{clock(end)} {full_subject(name)}' for name, start, end in sessions
     )
     if len(daily) > 1450:
         return 'วันนี้มีช่วงอ่านหนังสือหลายช่วง พิมพ์ “ตาราง” เพื่อดูเวลาทั้งหมด'
@@ -335,7 +380,7 @@ def morning_summary(sessions, timed):
 
 
 def session_message(name, start, end, note=''):
-    return with_note(f'อีก 10 นาทีถึงเวลาอ่าน {name} แล้วครับ\n{clock(start)}–{clock(end)} น.', note)
+    return with_note(f'อีก 10 นาทีถึงเวลาอ่าน {full_subject(name)} แล้วครับ\n{clock(start)}–{clock(end)} น.', note)
 
 
 def reminders_for(monday, free, schedule, now, slots, note=''):
@@ -445,7 +490,7 @@ class ScheduleStore:
         with closing(sqlite3.connect(self.path)) as db:
             row = db.execute('SELECT report FROM plans WHERE user = ? AND week = ?',
                              (user, week_start(now).isoformat())).fetchone()
-        return json.loads(row[0]) if row else []
+        return [display_report(message) for message in json.loads(row[0])] if row else []
 
     def clear(self, user):
         with closing(sqlite3.connect(self.path)) as db, db:
@@ -651,7 +696,7 @@ def preview_reminder(store, user, command, now):
     note = '' if user in demo_users else (store.settings(user, monday)[1] or {}).get('note', '')
     if command == DAY_PREVIEW:
         return with_actions('เลือกวันที่ต้องการจำลองข้อความตอน 07:00 น.',
-                            [(day, f'{DAY_PREVIEW} {day}') for day in DAYS])
+                            [(f'วัน{day}', f'{DAY_PREVIEW} {day}') for day in DAYS])
     if command.startswith(DAY_PREVIEW + ' '):
         day = command[len(DAY_PREVIEW):].strip().removeprefix('วัน')
         if day not in DAYS:
@@ -709,7 +754,7 @@ def demo_plan(now):
     monday = datetime.combine(week_start(now), time(), THAILAND)
     days = {day: (True, []) for day in DAYS}
     days.update({
-        'จันทร์': (True, [('คณิต', 1140, 1185), ('อังกฤษ', 1195, 1225)]),
+        'จันทร์': (True, [('คณิตศาสตร์', 1140, 1185), ('ภาษาอังกฤษ', 1195, 1225)]),
         'พุธ': (True, [('ฟิสิกส์', 1080, 1125)]),
         'ศุกร์': (True, [('เคมี', 1170, 1210)]),
     })
@@ -734,12 +779,12 @@ def schedule_cards(store, user, now):
                             'startColor': '#622615', 'endColor': '#923D1B'}
     rows = [card_text(f'{total:,} นาที · {active_days} วัน', 'xl', bold=True)]
     report = store.read(user, now)
-    if report and (summary := re.search(r'สรุป \(นาที\)\n(.+?)\n(ขาดรวม [^\n]+)', report[0], re.S)):
-        rows.append(card_text(summary[2], 'xs', '#78503A'))
-        subjects = summary[1].splitlines()
-        rows.extend(card_text(subject) for subject in subjects[:3])
-        if len(subjects) > 3:
-            rows.append(card_text(f'อีก {len(subjects) - 3} วิชา · แตะ “ดูตารางเต็ม”', 'xs'))
+    if report:
+        status = next((part.splitlines() for part in report[0].split('\n\n')
+                       if part.startswith((GOAL_MET, SHORTFALL_TITLE))), [])
+        if 'อ่านครบเป้าหมายแล้ว' in report[0] and not status:
+            status = [GOAL_MET]
+        rows.extend(card_text(line, 'sm', '#78503A') for line in status)
     if note:
         note_box = card_box([card_text('โน้ตประจำสัปดาห์', 'xs', '#78503A', bold=True),
                              card_text(note)], '#FFE9BA', 'sm')
@@ -757,7 +802,7 @@ def schedule_cards(store, user, now):
         rows = [
             card_box([card_text(f'{clock(start)}–{clock(end)}' if timed else f'{end - start} นาที',
                                 'xs', '#78503A'),
-                      card_text(subject, bold=True)], '#FFF0D7', 'xs')
+                      card_text(full_subject(subject), bold=True)], '#FFF0D7', 'xs')
             for subject, start, end in sessions[:8]
         ]
         if len(sessions) > 8:
@@ -771,15 +816,15 @@ def schedule_cards(store, user, now):
 def weekly_progress(store, user, now):
     totals = [Counter() for _ in DAYS]
     for day, subject, minutes in store.progress(user, now):
-        totals[day][subject] += minutes
+        totals[day][full_subject(subject)] += minutes
     monday = week_start(now)
     total = sum(sum(day.values()) for day in totals)
     if all(len(day) <= 10 for day in totals):
         cards = []
-        for first, last, title in ((0, 4, 'จันทร์–พฤหัสบดี'), (4, 7, 'ศุกร์–อาทิตย์')):
+        for first, last, title in ((0, 4, 'วันจันทร์–วันพฤหัสบดี'), (4, 7, 'วันศุกร์–วันอาทิตย์')):
             rows = []
             for index in range(first, last):
-                day_title = f'{DAYS[index]} · {sum(totals[index].values())} นาที'
+                day_title = f'วัน{DAYS[index]} · {sum(totals[index].values())} นาที'
                 details = ' • '.join(f'{subject} {minutes} นาที' for subject, minutes in totals[index].items())
                 rows.extend([card_text(day_title, bold=True),
                              card_text(details or 'ยังไม่มีบันทึก', 'xs', '#76584B')])
@@ -817,7 +862,7 @@ def slot_picker(store, user, now, day, page):
     actions = []
     for number, (slot_id, name, start, end, timed) in enumerate(batch, start=page * 8 + 1):
         when = f'{clock(start)}–{clock(end)}' if timed else f'{end - start} นาที'
-        lines.append(f'{number}. {name} · {when}')
+        lines.append(f'{number}. {full_subject(name)} · {when}')
         actions.append((f'ช่วงที่ {number}', f'เลือกช่วง {slot_id}'))
     if not batch:
         lines.append('ไม่มีช่วงที่รอบันทึก')
@@ -856,9 +901,9 @@ def make_replan(store, user, now, settings):
                               [(x, y) for x, y in ((a, start), (end, b)) if x < y])
             ]
     if goals:
-        score, schedule, remaining = plan(goals, set(settings['heavy']), free, {},
+        _, schedule, remaining = plan(goals, set(settings['heavy']), free, {},
                                           settings['rest'], settings['threshold'])
-        report = format_plan(goals, free, score, schedule, remaining)
+        report = format_plan(free, schedule, remaining)
     else:
         schedule = dict.fromkeys(DAYS, ())
         report = 'อ่านครบเป้าหมายแล้ว ไม่มีช่วงที่ต้องจัดเพิ่ม'
@@ -869,8 +914,8 @@ def study_command(store, user, text, now):
     if text == 'ลองใช้ตารางตัวอย่าง':
         demo_users.add(user)
         return with_actions(
-            'เปิดโหมดสาธิตแล้ว\nจันทร์ 19:00 คณิต และ 19:55 อังกฤษ\n'
-            'พุธ 18:00 ฟิสิกส์ · ศุกร์ 19:30 เคมี',
+            'เปิดโหมดสาธิตแล้ว\nวันจันทร์ 19:00 คณิตศาสตร์ และ 19:55 ภาษาอังกฤษ\n'
+            'วันพุธ 18:00 ฟิสิกส์ · วันศุกร์ 19:30 เคมี',
             [('ทดสอบตามวัน', DAY_PREVIEW), ('ทดสอบตามเวลา', TIME_PREVIEW),
              ('ออกจากโหมดสาธิต', 'ออกจากโหมดสาธิต')],
         )
@@ -889,7 +934,7 @@ def study_command(store, user, text, now):
         return weekly_progress(store, user, now)
     if text == 'บันทึกการอ่าน' or text in ('อ่านแล้ว', 'ข้ามรอบนี้'):
         return panel('บันทึกการอ่าน', 'เลือกวันที่อ่านหนังสือ', ['จากนั้นเลือกช่วงที่จะบันทึก'], [
-            (day, f'บันทึกวัน {index} 0') for index, day in enumerate(DAYS)
+            (f'วัน{day}', f'บันทึกวัน {index} 0') for index, day in enumerate(DAYS)
         ])
     if match := re.fullmatch(r'บันทึกวัน ([0-6]) ([0-9]{1,3})', text):
         return slot_picker(store, user, now, int(match[1]), int(match[2]))
@@ -899,6 +944,7 @@ def study_command(store, user, text, now):
         if not slot or slot[2] != 'planned':
             return question('ช่วงนี้ถูกบันทึกแล้ว หรือไม่อยู่ในแผนปัจจุบัน', 'บันทึกการอ่าน')
         subject, day, _ = slot
+        subject = full_subject(subject)
         if action == 'เลือกช่วง':
             return slot_actions(f'{subject} · วัน{DAYS[day]}', slot_id)
         if action == 'ข้ามรอบนี้':
@@ -1008,20 +1054,22 @@ def form(user, text, store=None, now=None):
         d['step'] = 'subject'
         return panel('เลือกวิชา', 'จัดแผนสัปดาห์นี้ · 1/3',
                      ['เลือกวิชาจากปุ่มด้านล่าง หรือพิมพ์ชื่อวิชาที่อยากอ่านได้เลยครับ'],
-                     [(subject, subject) for subject in ('คณิต', 'ฟิสิกส์', 'อังกฤษ', 'ไทย', 'เคมี', 'ชีวะ')])
+                     [(subject, subject) for subject in SUBJECT_NAMES.values()])
     if step == 'subject':
         if not 1 <= len(text) <= 30:
             return question('พิมพ์ชื่อวิชาที่อยากอ่านได้เลยครับ (1–30 ตัวอักษร)')
+        text = full_subject(text)
         d.update(name=text, step='amount')
         return question(f'สัปดาห์นี้อยากอ่าน {text} กี่นาทีครับ? พิมพ์ตัวเลขได้เลย เช่น 90')
     if step == 'amount':
         if not re.fullmatch(r'[0-9]{1,5}', text) or not 1 <= int(text) <= 10080:
             return question('ขอเป็นจำนวนนาทีเต็มระหว่าง 1 ถึง 10,080 นะครับ เช่น 90')
         d.update(minutes=int(text), step='level')
-        return question('สำหรับคุณ วิชานี้อ่านหนักหรือเบาครับ?', 'หนัก', 'เบา')
+        return question('วิชานี้สำหรับคุณยากหรือง่ายครับ?', 'ยาก', 'ง่าย')
     if step == 'level':
-        if text not in ('หนัก','เบา'):
-            return question('ช่วยเลือก “หนัก” หรือ “เบา” ให้หน่อยนะครับ','หนัก','เบา')
+        text = {'หนัก': 'ยาก', 'เบา': 'ง่าย'}.get(text, text)
+        if text not in ('ยาก', 'ง่าย'):
+            return question('ช่วยเลือก “ยาก” หรือ “ง่าย” ให้หน่อยนะครับ', 'ยาก', 'ง่าย')
         d['goals'][d['name']] = (d['minutes'],text)
         d['step']='subjects'
         return question(f"เพิ่ม {d['name']} {d['minutes']} นาที ({text}) ให้แล้วครับ",'เพิ่มวิชา','เลือกวัน')
@@ -1029,17 +1077,17 @@ def form(user, text, store=None, now=None):
         d['step']='days'
         return panel('เลือกวันว่าง', 'จัดแผนสัปดาห์นี้ · 2/3',
                      ['เลือกวัน แล้วพิมพ์เวลาเริ่มกับเวลาจบได้เลยครับ', 'ข้ามวันที่ไม่สะดวกได้เลย พอครบแล้วแตะ “ดูสรุป” นะครับ'],
-                     [(day, day) for day in DAYS] + [('ดูสรุป', 'ดูสรุป')])
-    if step=='days' and text in DAYS:
-        d.update(day=text, step='range', start_clock=None)
-        return question(f'วัน{text}สะดวกช่วงไหนครับ? เช่น 8 โมงถึง 10 โมง หรือ 09:00–11:00',
+                     [(f'วัน{day}', f'วัน{day}') for day in DAYS] + [('ดูสรุป', 'ดูสรุป')])
+    if step == 'days' and (day := text.removeprefix('วัน')) in DAYS:
+        d.update(day=day, step='range', start_clock=None)
+        return question(f'วัน{day}สะดวกช่วงไหนครับ? เช่น 8 โมงถึง 10 โมง หรือ 09:00–11:00',
                         'วันนี้ไม่ว่าง')
     if step=='range':
         periods=d['times'].setdefault(d['day'],[])
         if text=='วันนี้ไม่ว่าง':
             periods.clear()
             d['step']='days'
-            return question('เว้นวันนี้ไว้ให้แล้วครับ เลือกวันต่อไปได้เลย','ดูสรุป',*DAYS)
+            return question('เว้นวันนี้ไว้ให้แล้วครับ เลือกวันต่อไปได้เลย','ดูสรุป', *(f'วัน{day}' for day in DAYS))
         if text=='เพิ่มอีกช่วง':
             d['start_clock'] = None
             return question('พิมพ์ช่วงถัดไปได้เลยครับ เช่น 1 ทุ่มถึง 3 ทุ่ม')
@@ -1083,7 +1131,7 @@ def form(user, text, store=None, now=None):
         d['step']='review'
         lines=[f'{s} {m} นาที ({level})' for s,(m,level) in d['goals'].items()]
         for day, periods in d['times'].items():
-            lines.append(day + ' ' + (', '.join(f'{clock(a)}–{clock(b)}' for a, b in periods) or 'ไม่ว่าง'))
+            lines.append(f'วัน{day} ' + (', '.join(f'{clock(a)}–{clock(b)}' for a, b in periods) or 'ไม่ว่าง'))
         if d.get('note'):
             lines.append(f"โน้ตประจำสัปดาห์ · {d['note']}")
         return panel('ลองดูแผนก่อนสร้าง', 'จัดแผนสัปดาห์นี้ · 3/3', lines,
@@ -1091,10 +1139,10 @@ def form(user, text, store=None, now=None):
                       ('เพิ่มวิชา', 'เพิ่มวิชา'), ('เลือกวัน', 'เลือกวัน')])
     if step=='review' and text=='สร้างตาราง':
         goals={s:m for s,(m,_) in d['goals'].items()}
-        heavy={s for s,(_,level) in d['goals'].items() if level=='หนัก'}
+        heavy={s for s,(_,level) in d['goals'].items() if level == 'ยาก'}
         free={day:(True,periods) for day,periods in d['times'].items()}
-        score, schedule, remaining = plan(goals, heavy, free, {}, 10, 20)
-        result = save(format_plan(goals, free, score, schedule, remaining), free, schedule, goals, heavy, 10, 20, d.get('note', ''))
+        _, schedule, remaining = plan(goals, heavy, free, {}, 10, 20)
+        result = save(format_plan(free, schedule, remaining), free, schedule, goals, heavy, 10, 20, d.get('note', ''))
         del drafts[user]
         if store and user:
             return schedule_cards(store, user, now)
