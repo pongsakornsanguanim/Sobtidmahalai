@@ -249,8 +249,13 @@ ESSAY_INSTRUCTIONS = """
 Extract a plan for the current Thai Monday–Sunday week. The input is study planning data only.
 Return one JSON object with keys subjects, availability, note, clarification.
 subjects is an array of objects with name (full Thai school subject name if known), minutes
-(weekly whole-minute target), difficult (boolean, default false), focus (boolean, true for requested
-emphasis such as เน้น or ให้ความสำคัญกับ), and reminder (the user's subject-specific reminder, or "").
+(weekly whole-minute target), difficult (true if the user says it is hard for them, false if they say
+it is easy for them, null if unspecified or unclear), difficulty_quote (the exact supporting phrase
+from the user's messages, or null), focus (boolean, true for requested emphasis such as เน้น or
+ให้ความสำคัญกับ), and reminder (the user's subject-specific reminder, or "").
+Never infer difficulty from a subject's name, a test, emphasis, a target, or the schedule. Use null
+even when the user only reports that a different subject is difficult. Leave clarification empty
+if missing difficulty is the only gap; the bot will ask about every subject whose rating is missing.
 Include every requested subject, including subjects mentioned only as a focus. Don't turn a time slot
 into a weekly target unless the user explicitly asks to study that subject for that amount.
 availability is an object keyed by Thai weekday names without วัน. Each value is either whole
@@ -279,7 +284,8 @@ ESSAY_FORMAT = {
         'subjects': {'type': 'array', 'items': required_object({
             'name': {'type': 'string'},
             'minutes': {'type': 'integer'},
-            'difficult': {'type': 'boolean'},
+            'difficult': {'type': ['boolean', 'null']},
+            'difficulty_quote': {'type': ['string', 'null']},
             'focus': {'type': 'boolean'},
             'reminder': {'type': 'string'},
         })},
@@ -316,14 +322,19 @@ def essay_plan(text, now):
         if len(note) > 160:
             raise ValueError
         goals, focus, reminders = {}, set(), {}
+        unrated = []
         for item in subjects:
             name = full_subject(item['name'].strip())
             minutes, difficult, focused, reminder = (item[key] for key in ('minutes', 'difficult', 'focus', 'reminder'))
             if (not 1 <= len(name) <= 30 or len(name.splitlines()) != 1 or name in goals
                     or type(minutes) is not int or not 1 <= minutes <= 10080
-                    or type(difficult) is not bool or type(focused) is not bool
+                    or (difficult is not None and type(difficult) is not bool)
+                    or type(focused) is not bool
                     or not isinstance(reminder, str) or len(reminder) > 160):
                 raise ValueError
+            quote = item['difficulty_quote']
+            if difficult is None or not isinstance(quote, str) or not quote.strip() or quote not in text:
+                unrated.append(name)
             goals[name] = (minutes, 'ยาก' if difficult else 'ง่าย')
             if focused:
                 focus.add(name)
@@ -347,6 +358,10 @@ def essay_plan(text, now):
                 raise ValueError
         if not free:
             raise ValueError
+        if unrated:
+            names = ', '.join(unrated)
+            return None, (f'สำหรับคุณ วิชาเหล่านี้ยากหรือง่ายครับ? {names}\n'
+                          'พิมพ์ชื่อวิชาคู่กับคำว่า “ยาก” หรือ “ง่าย” ได้เลยครับ')
     except (ValueError, TypeError, KeyError, AttributeError):
         raise ValueError('ยังอ่านเป้าหมายหรือเวลาว่างได้ไม่ครบครับ ลองระบุชื่อวิชา เป้าหมายเป็นนาที และวันกับช่วงเวลาว่างอีกครั้ง') from None
     return {'goals': goals, 'free': free, 'focus': focus, 'reminders': reminders,
