@@ -1,0 +1,21 @@
+name: Check LINE bot health
+
+on:
+  schedule:
+    - cron: '3-58/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the Render health endpoint
+        run: |
+          status=$(curl --fail --silent --show-error --connect-timeout 10 --max-time 80 \
+            --output /dev/null --write-out '%{http_code}' \
+            https://sobtidmahalai.onrender.com/health)
+          echo "Render health endpoint returned HTTP $status"
+          test "$status" = 200
