@@ -155,10 +155,10 @@
     radial-gradient(ellipse at 23% 26%, #fffaf0 0%, #f6ecdc 54%, #e9d5b8 100%);
 }
 .deck-topics { justify-content: flex-start; gap: clamp(.8rem, 3vw, 3rem); width: min(88%, 78rem); padding-top: clamp(1rem,4vh,2.6rem); }
-.deck-topics button { font-family: Arial,sans-serif; font-size: clamp(.8rem,1.15vw,1rem); letter-spacing: .045em; }
+.deck-topics button { font-family: Arial, "Noto Sans Thai Looped", sans-serif; font-size: clamp(.8rem,1.15vw,1rem); letter-spacing: .045em; }
 .slide { width: min(88%, 78rem); padding-inline: 0; }
 .slide-copy { position: relative; z-index: 1; }
-.slide-copy h1 em, .slide-copy h2 em { display: inline-block; font: italic 500 clamp(3rem,7.2vw,8rem)/1 Arial,sans-serif; letter-spacing: -.075em; color: #954922; }
+.slide-copy h1 em, .slide-copy h2 em { display: inline-block; font: italic 500 clamp(3rem,7.2vw,8rem)/1 Arial, "Noto Sans Thai Looped", sans-serif; letter-spacing: -.075em; color: #954922; }
 .slide-copy .eyebrow { margin-bottom: 1.25rem; }
 .slide-copy .slide-note { line-height: 1.65; }
 .book-scene { width: min(82%, 24rem, 48vh); position: relative; perspective: 80rem; }
