@@ -84,7 +84,7 @@ def thai_clock(value):
     return f'{hour:02}:{minute:02}'
 
 
-def openai_text(text, instructions, max_tokens, timeout, *, as_json=False):
+def openai_text(text, instructions, max_tokens, timeout, *, output_format=None):
     key = os.getenv('OPENAI_API_KEY')
     if not key:
         return ''
@@ -98,8 +98,8 @@ def openai_text(text, instructions, max_tokens, timeout, *, as_json=False):
     }
     if model == 'gpt-6-luna':
         payload['reasoning'] = {'effort': 'none'}
-    if as_json:
-        payload['text'] = {'format': {'type': 'json_object'}}
+    if output_format:
+        payload['text'] = {'format': output_format}
     request = Request('https://api.openai.com/v1/responses', data=json.dumps(payload).encode(),
                       headers={'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'})
     try:
@@ -109,9 +109,21 @@ def openai_text(text, instructions, max_tokens, timeout, *, as_json=False):
             outputs = [part['text'] for item in result['output'] if item['type'] == 'message'
                        for part in item['content'] if part['type'] == 'output_text']
             return ''.join(outputs).strip()
+    except HTTPError as error:
+        try:
+            with error:
+                details = json.loads(error.read(8192)).get('error', {})
+            fields = []
+            for name in ('type', 'code', 'param'):
+                value = details.get(name)
+                if isinstance(value, str) and re.fullmatch(r'[a-zA-Z0-9_.\[\]]{1,80}', value):
+                    fields.append(f'{name}={value}')
+            metadata = ' '.join(fields)
+        except (OSError, ValueError, TypeError, AttributeError):
+            metadata = ''
+        print(f'OpenAI request failed (HTTP {error.code}) {metadata}'.rstrip(), file=sys.stderr)
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
-        print(f'OpenAI request failed ({getattr(error, "code", type(error).__name__)})',
-              file=sys.stderr)
+        print(f'OpenAI request failed ({type(error).__name__})', file=sys.stderr)
     return ''
 
 
@@ -246,7 +258,7 @@ minutes of availability for that day or an array of ascending same-day "HH:MM-HH
 Convert Thai clock language to 24-hour times, e.g. 1 ทุ่ม = 19:00, 8 โมง = 08:00, บ่าย 2 = 14:00.
 Bare โมง means AM: 6–7 โมง is 06:00–07:00. Apply shared markers to both ends, e.g.
 2–3 ทุ่ม is 20:00–21:00 and บ่าย 3–4 is 15:00–16:00.
-Apply expressly stated repeated availability; exclude busy periods and omit days without availability.
+Apply expressly stated repeated availability; exclude busy periods and use null for days without availability.
 note is the user's general weekly note or "". Keep reminder and note content faithful to the input.
 Do not invent goals, notes, or times. If essential data is missing, ambiguous, contradictory, outside
 the current week, or cannot be represented by these fields, set clarification to a short polite Thai
@@ -254,11 +266,39 @@ question about that detail. Otherwise set clarification to "". Later messages cl
 """
 
 
+def required_object(properties):
+    return {'type': 'object', 'properties': properties, 'required': list(properties),
+            'additionalProperties': False}
+
+
+ESSAY_FORMAT = {
+    'type': 'json_schema',
+    'name': 'weekly_study_plan',
+    'strict': True,
+    'schema': required_object({
+        'subjects': {'type': 'array', 'items': required_object({
+            'name': {'type': 'string'},
+            'minutes': {'type': 'integer'},
+            'difficult': {'type': 'boolean'},
+            'focus': {'type': 'boolean'},
+            'reminder': {'type': 'string'},
+        })},
+        'availability': required_object({
+            day: {'anyOf': [{'type': 'integer'}, {'type': 'array', 'items': {'type': 'string'}},
+                            {'type': 'null'}]}
+            for day in DAYS
+        }),
+        'note': {'type': 'string'},
+        'clarification': {'type': 'string'},
+    }),
+}
+
+
 def essay_plan(text, now):
     monday = week_start(now)
     sunday = monday + timedelta(days=6)
     instructions = ESSAY_INSTRUCTIONS + f'Today in Thailand is {now:%Y-%m-%d}. This week is {monday} through {sunday}.'
-    raw = openai_text(text, instructions, 3000, 12, as_json=True)
+    raw = openai_text(text, instructions, 3000, 12, output_format=ESSAY_FORMAT)
     if not raw:
         raise ValueError('ตอนนี้ AI อ่านข้อความให้ไม่ได้ครับ ลองส่งใหม่หรือตอบแบบสอบถามได้เลย')
     try:
@@ -291,6 +331,8 @@ def essay_plan(text, now):
                 reminders[name] = ' '.join(reminder.split())
         free = {}
         for day, value in availability.items():
+            if value is None:
+                continue
             day = day.removeprefix('วัน')
             if day not in DAYS or day in free:
                 raise ValueError
@@ -303,6 +345,8 @@ def essay_plan(text, now):
                 free[day] = True, periods
             else:
                 raise ValueError
+        if not free:
+            raise ValueError
     except (ValueError, TypeError, KeyError, AttributeError):
         raise ValueError('ยังอ่านเป้าหมายหรือเวลาว่างได้ไม่ครบครับ ลองระบุชื่อวิชา เป้าหมายเป็นนาที และวันกับช่วงเวลาว่างอีกครั้ง') from None
     return {'goals': goals, 'free': free, 'focus': focus, 'reminders': reminders,
