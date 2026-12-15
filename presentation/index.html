@@ -17,7 +17,10 @@
   <header class="hero" id="top">
     <nav class="wrap" aria-label="เมนูหลัก">
       <a class="brand" href="#top">Sobtidmahalai</a>
-      <a id="open-presentation" class="present-button" href="/present">เข้าสู่โหมดนำเสนอ</a>
+      <div class="nav-actions">
+        <a class="nav-link" href="#math">บูรณาการคณิตศาสตร์</a>
+        <a id="open-presentation" class="present-button" href="/present">เข้าสู่โหมดนำเสนอ</a>
+      </div>
     </nav>
     <div class="hero-inner wrap">
       <div class="sign">
@@ -62,6 +65,210 @@
         <div class="resource-grid">
           $report_card
         </div>
+      </div>
+    </section>
+    <section class="wrap section math-section" id="math" data-reveal>
+      <div class="math-header">
+        <div>
+          <p class="eyebrow">การบูรณาการคณิตศาสตร์</p>
+          <h2>คณิตศาสตร์ที่อยู่เบื้องหลังตารางอ่าน</h2>
+          <p class="lead">แยกตามบทเรียนคณิตศาสตร์ระดับมัธยมศึกษาตอนปลาย กดเปิดแต่ละบทเพื่อดูส่วนที่นำไปประยุกต์ใช้จริงในโครงงาน</p>
+        </div>
+        <button type="button" class="math-toggle-all" id="math-toggle-all" aria-expanded="false">เปิดทั้งหมด</button>
+      </div>
+      <div class="math-list">
+        <details class="math-card">
+          <summary class="math-trigger">
+            <span class="math-meta">
+              <span class="math-badge">ม.4</span>
+              <span class="math-heading">
+                <strong>เซต (Sets)</strong>
+                <small>สมาชิกของเซต เซตย่อย และผลต่างของเซตบนช่วงเวลา</small>
+              </span>
+            </span>
+            <span class="math-chevron" aria-hidden="true"></span>
+          </summary>
+          <div class="math-body">
+            <p class="math-topic"><strong>เนื้อหาในบทเรียน:</strong> สมาชิกของเซต (<var>a</var> ∈ <var>A</var>), เซตย่อย (<var>A</var> ⊆ <var>B</var>) และการดำเนินการผลต่างของเซต (<var>A</var> − <var>B</var>)</p>
+            <div class="math-usage">
+              <h3>ส่วนที่นำไปใช้ในโครงงาน</h3>
+              <ul>
+                <li><strong>จำแนกประเภทวิชาด้วยเซตย่อย:</strong> แยกวิชาทั้งหมดเป็นเซตเป้าหมาย <var>S</var>, เซตวิชาหนัก <code>heavy ⊆ S</code> และเซตวิชาที่เน้น <code>focus ⊆ S</code> เพื่อนำไปกำหนดค่าน้ำหนักและกฎแยกวิชาหนัก</li>
+                <li><strong>ตัดช่วงเวลาไม่ว่างด้วยผลต่างของเซต:</strong> เมื่อผู้ใช้พิมพ์ช่วงไม่ว่างระหว่างวัน เช่น ว่าง <code>18:00–21:00</code> กินข้าว <code>19:00–19:30</code> ระบบจะลบช่วงเวลาไม่ว่างออกจากช่วงว่างหลัก รวมถึงตัดช่วงที่ผู้ใช้กดข้ามออกเมื่อจัดแผนใหม่</li>
+              </ul>
+              <div class="math-formula">
+                <code>[18:00, 21:00] − [19:00, 19:30] = [18:00, 19:00] ∪ [19:30, 21:00]</code>
+                <span class="math-ref">ใช้ในฟังก์ชัน <code>parse()</code>, <code>plan()</code> และ <code>make_replan()</code></span>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="math-card">
+          <summary class="math-trigger">
+            <span class="math-meta">
+              <span class="math-badge">ม.4</span>
+              <span class="math-heading">
+                <strong>ตรรกศาสตร์เบื้องต้น (Logic)</strong>
+                <small>ประพจน์ ค่าความจริง และตัวเชื่อมประพจน์ในการตรวจข้อจำกัด</small>
+              </span>
+            </span>
+            <span class="math-chevron" aria-hidden="true"></span>
+          </summary>
+          <div class="math-body">
+            <p class="math-topic"><strong>เนื้อหาในบทเรียน:</strong> ประพจน์ ค่าความจริง (จริง/เท็จ) และตัวเชื่อมประพจน์ และ (∧), หรือ (∨), นิเสธ (¬)</p>
+            <div class="math-usage">
+              <h3>ส่วนที่นำไปใช้ในโครงงาน</h3>
+              <ul>
+                <li><strong>ตรวจการซ้อนทับของช่วงเวลา:</strong> ใช้ประพจน์ <code>(a &lt; y) ∧ (b &gt; x)</code> ตรวจสอบว่าช่วงเวลาว่างที่ใส่เข้ามาซ้อนทับกับช่วงเดิมหรือไม่ หากเป็นจริงระบบจะแจ้งเตือนให้แก้ทันที</li>
+                <li><strong>ตรวจเงื่อนไขวิชาหนักติดกัน:</strong> ตรวจว่า <code>(วิชาก่อน ∈ heavy) ∧ (วิชาถัดไป ∈ heavy)</code> และระยะพักน้อยกว่าเกณฑ์ที่ตั้งไว้หรือไม่ เพื่อคำนวณค่าโทษ <code>penalty ∈ {0, 1}</code></li>
+                <li><strong>ตรวจเงื่อนไขล็อกวิชาแรกของวัน:</strong> คัดกรองเฉพาะแผนที่ค่าความจริงของเงื่อนไขล็อกวิชาเริ่มต้นเป็นจริงครบทุกวันก่อนนำไปให้คะแนน</li>
+              </ul>
+              <div class="math-formula">
+                <code>penalty = 1  ก็ต่อเมื่อ  (prev ∈ heavy) ∧ (next ∈ heavy) ∧ (begin − prev_end &lt; threshold)</code>
+                <span class="math-ref">ใช้ในฟังก์ชัน <code>form()</code>, <code>essay_plan()</code> และ <code>plan()</code></span>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="math-card">
+          <summary class="math-trigger">
+            <span class="math-meta">
+              <span class="math-badge">ม.4</span>
+              <span class="math-heading">
+                <strong>จำนวนจริง อสมการ และเศษส่วนตรรกยะ</strong>
+                <small>จำนวนตรรกยะแม่นยำ ช่วงบนเส้นจำนวน อสมการ และการหารแบบเหลือเศษ</small>
+              </span>
+            </span>
+            <span class="math-chevron" aria-hidden="true"></span>
+          </summary>
+          <div class="math-body">
+            <p class="math-topic"><strong>เนื้อหาในบทเรียน:</strong> จำนวนตรรกยะ (เศษส่วน), ช่วงจำนวนจริง [<var>a</var>, <var>b</var>], อสมการ, ค่าต่ำสุด–สูงสุด (min/max) และขั้นตอนวิธีการหาร (Modulo)</p>
+            <div class="math-usage">
+              <h3>ส่วนที่นำไปใช้ในโครงงาน</h3>
+              <ul>
+                <li><strong>คำนวณด้วยเศษส่วนแม่นยำ (Fraction):</strong> ใช้จำนวนตรรกยะแท้ในการคำนวณสัดส่วนเวลาค้างอ่าน <code>rᵢ / gᵢ</code> และแปลงชั่วโมงเป็นนาที เพื่อป้องกันความคลาดเคลื่อนจากการปัดเศษของทศนิยม</li>
+                <li><strong>แทนเวลาบนเส้นจำนวนนาที [0, 1440]:</strong> แปลงเวลา <code>HH:MM</code> เป็นนาทีด้วย <code>t = 60h + m</code> และแปลงกลับเป็นเวลาแสดงผลด้วย <code>h = ⌊t / 60⌋</code>, <code>m = t mod 60</code> พร้อมตรวจอสมการ <code>start &lt; end</code></li>
+                <li><strong>จำกัดความยาวแต่ละรอบอ่านด้วยอสมการ:</strong> คำนวณความยาวรอบที่จัดได้จริงภายใต้ข้อจำกัดเวลาค้าง เวลาที่ต้องสำรอง เพดานต่อรอบ และเวลาที่เหลือในช่วงว่าง</li>
+              </ul>
+              <div class="math-formula">
+                <code>length = min(rᵢ − reserve, limit, end − begin) &gt; 0  และ  1 ≤ gᵢ ≤ 10,080 นาที</code>
+                <span class="math-ref">ใช้ในฟังก์ชัน <code>interval()</code>, <code>clock()</code>, <code>parse()</code> และ <code>plan()</code></span>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="math-card">
+          <summary class="math-trigger">
+            <span class="math-meta">
+              <span class="math-badge">ม.4</span>
+              <span class="math-heading">
+                <strong>ความสัมพันธ์และฟังก์ชัน (Functions)</strong>
+                <small>ฟังก์ชันแบบมีเงื่อนไข ฟังก์ชันเชิงเส้น และโดเมน–เรนจ์ของค่าน้ำหนัก</small>
+              </span>
+            </span>
+            <span class="math-chevron" aria-hidden="true"></span>
+          </summary>
+          <div class="math-body">
+            <p class="math-topic"><strong>เนื้อหาในบทเรียน:</strong> ฟังก์ชันแบบแบ่งเงื่อนไข (Piecewise Function), โดเมนและเรนจ์ และฟังก์ชันเชิงเส้น</p>
+            <div class="math-usage">
+              <h3>ส่วนที่นำไปใช้ในโครงงาน</h3>
+              <ul>
+                <li><strong>ฟังก์ชันกำหนดน้ำหนักรายวิชา:</strong> วิชาปกติได้น้ำหนัก 1, วิชาหนักได้ 2 และหากเป็นวิชาที่เน้นจะบวกเพิ่มอีก 3 ทำให้เรนจ์ของน้ำหนักคือ <code>{1, 2, 4, 5}</code> (เช่น วิชาที่ทั้งยากและเน้นจะได้น้ำหนัก 5)</li>
+                <li><strong>ฟังก์ชันลำดับความสำคัญแบบพลวัต:</strong> คำนวณคะแนนความเร่งด่วน <code>Pᵢ</code> ในทุกจังหวะที่เลือกวิชาลงตาราง เมื่อจัดเวลาให้วิชานั้นไปแล้วค่า <code>rᵢ</code> จะลดลง ทำให้ <code>Pᵢ</code> ลดลงเชิงเส้นและเปิดทางให้วิชาอื่นสลับขึ้นมาอ่านอย่างสมดุล</li>
+                <li><strong>ฟังก์ชันปรับเป้าหมายระหว่างสัปดาห์:</strong> เมื่อจัดแผนใหม่ ระบบหักเวลาที่อ่านจริงแล้ว <code>cᵢ</code> ออกจากเป้าหมายเดิมด้วย <code>g'ᵢ = gᵢ − cᵢ</code> เฉพาะวิชาที่ <code>gᵢ &gt; cᵢ</code></li>
+              </ul>
+              <div class="math-formula">
+                <code>wᵢ = (2 ถ้า i ∈ heavy, 1 ถ้าไม่ใช่) + (3 ถ้า i ∈ focus, 0 ถ้าไม่ใช่)</code>
+                <code>Pᵢ(rᵢ) = wᵢ × (rᵢ / gᵢ)</code>
+                <span class="math-ref">ใช้ในฟังก์ชัน <code>plan()</code> และ <code>make_replan()</code></span>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="math-card">
+          <summary class="math-trigger">
+            <span class="math-meta">
+              <span class="math-badge">ม.5</span>
+              <span class="math-heading">
+                <strong>หลักการนับเบื้องต้น (Counting Principles)</strong>
+                <small>หลักการคูณเพื่อสร้างรูปแบบเงื่อนไขการจัดตารางครบทั้ง 80 รูปแบบ</small>
+              </span>
+            </span>
+            <span class="math-chevron" aria-hidden="true"></span>
+          </summary>
+          <div class="math-body">
+            <p class="math-topic"><strong>เนื้อหาในบทเรียน:</strong> หลักการคูณ (Multiplication Principle) และผลคูณคาร์ทีเซียนของชุดทางเลือกอิสระ</p>
+            <div class="math-usage">
+              <h3>ส่วนที่นำไปใช้ในโครงงาน</h3>
+              <ul>
+                <li><strong>สร้างชุดเงื่อนไขจำลอง 80 รูปแบบ:</strong> แทนที่จะจัดตารางด้วยกฎเดียว ระบบจับคู่พารามิเตอร์อิสระ 4 ชุดเข้าด้วยกัน ได้แก่ ความยาวรอบสูงสุด 4 ค่า <code>{35, 45, 55, 60}</code>, ความยาวรอบแรกของวิชาใหม่ 5 แบบ, การบังคับพักเพิ่มระหว่างวิชาหนัก 2 แบบ และลำดับการเลี่ยงวิชาหนัก 2 แบบ</li>
+                <li><strong>จำลองครบทุกกรณีเพื่อหาคำตอบที่ดีที่สุด:</strong> อัลกอริทึมทดลองสร้างตารางจากทุกคู่เงื่อนไขแล้วนำมาเทียบคะแนนกัน เพื่อให้ได้ตารางที่ลงตัวที่สุดกับเวลาว่างของแต่ละคน</li>
+              </ul>
+              <div class="math-formula">
+                <code>จำนวนรูปแบบทั้งหมด = 4 × 5 × 2 × 2 = 80 รูปแบบเงื่อนไข</code>
+                <span class="math-ref">ใช้ในฟังก์ชัน <code>plan()</code> (ลูปจับคู่พารามิเตอร์)</span>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="math-card">
+          <summary class="math-trigger">
+            <span class="math-meta">
+              <span class="math-badge">ประยุกต์</span>
+              <span class="math-heading">
+                <strong>การหาค่าเหมาะที่สุดภายใต้ข้อจำกัด (Optimization)</strong>
+                <small>ฟังก์ชันจุดประสงค์ ผลรวมซิกมา (∑) และการคัดเลือกตามลำดับพจนานุกรม 6 มิติ</small>
+              </span>
+            </span>
+            <span class="math-chevron" aria-hidden="true"></span>
+          </summary>
+          <div class="math-body">
+            <p class="math-topic"><strong>เนื้อหาในบทเรียน:</strong> ฟังก์ชันจุดประสงค์ (Objective Function), ข้อจำกัด (Constraints), สัญลักษณ์ผลรวม (∑) และการหาค่าต่ำสุด</p>
+            <div class="math-usage">
+              <h3>ส่วนที่นำไปใช้ในโครงงาน</h3>
+              <ul>
+                <li><strong>คัดเลือกแผนที่ดีที่สุดจาก 80 รูปแบบ:</strong> นำทุกแผนที่ผ่านข้อจำกัดมาเปรียบเทียบด้วยเวกเตอร์คะแนน 6 มิติแบบเรียงลำดับพจนานุกรม (Lexicographic Minimization) โดยเลือกแผนที่ค่าต่ำสุดทีละหลักจากสำคัญที่สุดไปน้อยที่สุด</li>
+                <li><strong>ลำดับ 6 เกณฑ์ตัดสิน:</strong> (1) จำนวนวิชาที่ยังไม่ได้เริ่มอ่าน <var>U</var> → (2) เวลาค้างอ่านรวม ∑ <var>rᵢ</var> → (3) เวลาค้างอ่านถ่วงน้ำหนัก ∑ <var>wᵢrᵢ</var> → (4) สัดส่วนเวลาค้างสูงสุด max(<var>rᵢ</var>/<var>gᵢ</var>) → (5) คู่วิชาหนักติดกัน <var>H</var> → (6) จำนวนรอบอ่านรวม <var>S</var></li>
+              </ul>
+              <div class="math-formula">
+                <code>min Score = ( U ,  ∑ rᵢ ,  ∑ wᵢ·rᵢ ,  max(rᵢ / gᵢ) ,  H ,  S )</code>
+                <span class="math-ref">ใช้ในฟังก์ชัน <code>plan()</code> (ส่วนเปรียบเทียบ <code>score</code> และ <code>session_count</code>)</span>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="math-card">
+          <summary class="math-trigger">
+            <span class="math-meta">
+              <span class="math-badge">ม.6</span>
+              <span class="math-heading">
+                <strong>สถิติและการวิเคราะห์ข้อมูล (Statistics)</strong>
+                <small>ผลรวมสะสม ร้อยละความถูกต้อง และค่าเฉลี่ยเลขคณิตในการทดสอบระบบ</small>
+              </span>
+            </span>
+            <span class="math-chevron" aria-hidden="true"></span>
+          </summary>
+          <div class="math-body">
+            <p class="math-topic"><strong>เนื้อหาในบทเรียน:</strong> ค่าเฉลี่ยเลขคณิต (<var>x̄</var>), ร้อยละ (Percentage) และการสรุปข้อมูลแจกแจงตามกลุ่ม</p>
+            <div class="math-usage">
+              <h3>ส่วนที่นำไปใช้ในโครงงาน</h3>
+              <ul>
+                <li><strong>สรุปความก้าวหน้าการอ่านหนังสือรายสัปดาห์:</strong> รวบรวมจำนวนนาทีที่ผู้ใช้อ่านจริงแยกตามวันและรายวิชา แล้วคำนวณยอดรวมประจำวันและยอดรวมทั้งสัปดาห์ให้เห็นพัฒนาการชัดเจน</li>
+                <li><strong>วัดประสิทธิภาพและความถูกต้องในรายงานบทที่ 4:</strong> คำนวณร้อยละความถูกต้องของตัวแปลงเวลาภาษาไทย (ผ่าน 10 จาก 10 กรณี = 100%) และหาค่าเฉลี่ยเวลาประมวลผลจากการทดลองซ้ำ 5 รอบต่อกรณี ตั้งแต่ 2 วิชา (เฉลี่ย 4.00 ms) ถึง 12 วิชา (เฉลี่ย 71.43 ms)</li>
+              </ul>
+              <div class="math-formula">
+                <code>ความถูกต้อง = (10 / 10) × 100% = 100%  |  เวลาเฉลี่ย 2–12 วิชา = 4.00 – 71.43 ms</code>
+                <span class="math-ref">ใช้ในฟังก์ชัน <code>weekly_progress()</code> และผลการทดสอบบทที่ 4</span>
+              </div>
+            </div>
+          </div>
+        </details>
       </div>
     </section>
   </main>

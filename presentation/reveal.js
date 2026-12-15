@@ -16,3 +16,25 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
     }
   }
 }
+
+const mathToggleAll = document.querySelector('#math-toggle-all');
+const mathCards = [...document.querySelectorAll('#math .math-card')];
+if (mathToggleAll && mathCards.length) {
+  const syncToggleLabel = () => {
+    const allOpen = mathCards.every((card) => card.open);
+    mathToggleAll.textContent = allOpen ? 'ปิดทั้งหมด' : 'เปิดทั้งหมด';
+    mathToggleAll.setAttribute('aria-expanded', String(allOpen));
+  };
+
+  mathToggleAll.addEventListener('click', () => {
+    const shouldOpen = !mathCards.every((card) => card.open);
+    for (const card of mathCards) {
+      card.open = shouldOpen;
+    }
+    syncToggleLabel();
+  });
+
+  for (const card of mathCards) {
+    card.addEventListener('toggle', syncToggleLabel);
+  }
+}
