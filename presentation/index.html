@@ -18,6 +18,7 @@
     <nav class="wrap" aria-label="เมนูหลัก">
       <a class="brand" href="#top">Sobtidmahalai</a>
       <div class="nav-actions">
+        <a class="nav-link" href="#overview">สรุปโครงงาน 5 บท</a>
         <a class="nav-link" href="#math">บูรณาการคณิตศาสตร์</a>
         <a id="open-presentation" class="present-button" href="/present">เข้าสู่โหมดนำเสนอ</a>
       </div>
@@ -59,11 +60,37 @@
         <li><h3>เปิดแผนและดูตารางรายวัน</h3><p>บอตสร้างแผนอ่านรวม 150 นาทีใน 3 วัน จากนั้นปัดดูช่วงอ่านของแต่ละวันได้</p><div class="screenshot-pair"><a class="screenshot" href="/presentation/line-week.png"><img src="/presentation/line-week.png" width="1206" height="2622" loading="lazy" alt="เปิดภาพสรุปแผนอ่านรวม 150 นาทีใน 3 วัน"></a><a class="screenshot" href="/presentation/line-day.png"><img src="/presentation/line-day.png" width="1206" height="2622" loading="lazy" alt="เปิดภาพตารางรายวัน วันจันทร์อ่านชีววิทยา 20:00 ถึง 20:49"></a></div></li>
       </ol>
     </section>
-    <section class="resources" id="resources">
+    <section class="overview" id="overview">
       <div class="wrap section" data-reveal>
-        <h2>สื่อและเอกสารโครงงาน</h2>
-        <div class="resource-grid">
-          $report_card
+        <p class="eyebrow">ภาพรวมเนื้อหาโครงงาน</p>
+        <h2>สรุปสาระสำคัญครบ 5 บท</h2>
+        <p class="lead">ย่อสาระสำคัญจากเล่มรายงานโครงงาน ตั้งแต่ที่มาของปัญหา ทฤษฎี การออกแบบระบบ ผลการทดสอบ ไปจนถึงสรุปผลและแนวทางต่อยอด</p>
+        <div class="chapter-grid">
+          <article class="chapter-card">
+            <span class="chapter-tag">บทที่ 1</span>
+            <h3>ที่มาและความสำคัญ</h3>
+            <p>นักเรียน ม.ปลาย ต้องอ่านหลายวิชาที่มีความยากและน้ำหนักต่างกัน ขณะที่เวลาว่างแต่ละวันไม่เท่ากัน การจัดตารางเองจึงมักวางวิชาหนักติดกันและปรับแผนใหม่ยากเมื่อหลุดตาราง โครงงานนี้จึงนำแบบจำลองคณิตศาสตร์มาพัฒนาเป็นแชตบอต LINE ช่วยจัดตารางและปรับแผนใหม่ได้ทันที</p>
+          </article>
+          <article class="chapter-card">
+            <span class="chapter-tag">บทที่ 2</span>
+            <h3>เอกสารที่เกี่ยวข้อง</h3>
+            <p>อ้างอิงหลัก <strong>Distributed Practice &amp; Interleaving</strong> (แบ่งรอบอ่าน 35–60 นาที พัก 10–20 นาที), ทฤษฎี <strong>Lexicographic Multi-Objective Optimization</strong> ร่วมกับเศษส่วนแม่นยำ <code>Fraction</code>, <strong>LINE Messaging API</strong> (HMAC-SHA256 + Flex Carousel) และ <strong>OpenAI Structured Output</strong> (JSON Schema)</p>
+          </article>
+          <article class="chapter-card">
+            <span class="chapter-tag">บทที่ 3</span>
+            <h3>วิธีการดำเนินการ</h3>
+            <p>ออกแบบสถาปัตยกรรม Hybrid รับข้อมูลได้ทั้งแบบสอบถามและภาษาพูดไทย (สูงสุด 4,000 ตัวอักษร) แปลงเวลาไทยด้วย Regex คำนวณตารางด้วยอัลกอริทึม <code>plan()</code> 80 รูปแบบ เก็บข้อมูลใน SQLite 4 ตาราง พร้อมแจ้งเตือน 07:00 น. / ล่วงหน้า 10 นาที และจัดแผนใหม่ระหว่างสัปดาห์</p>
+          </article>
+          <article class="chapter-card">
+            <span class="chapter-tag">บทที่ 4</span>
+            <h3>ผลการดำเนินงาน</h3>
+            <p>พัฒนาบอตออนไลน์บน Render ได้สำเร็จ ตัวแปลงเวลาภาษาไทยผ่านครบ <strong>10/10 กรณี (100%)</strong> อัลกอริทึมจัดครบตามเป้าเมื่อเวลาพอ ตัดช่วงไม่ว่างแม่นยำ วิชาตกหล่น <strong>0 วิชา</strong>ทุกกรณี และประมวลผลเฉลี่ยเพียง <strong>4.00–71.43 ms</strong> สำหรับ 2–12 วิชา</p>
+          </article>
+          <article class="chapter-card chapter-wide">
+            <span class="chapter-tag">บทที่ 5</span>
+            <h3>การสรุปผลและข้อเสนอแนะ</h3>
+            <p>การผสาน AI เข้าใจภาษากับอัลกอริทึมคณิตศาสตร์เชิงกำหนดช่วยลดภาระการกรอกข้อมูล โดยยังคงความแม่นยำและตรวจสอบซ้ำได้ทุกครั้ง ข้อเสนอแนะต่อยอด ได้แก่ ทดลองใช้จริงกับกลุ่มตัวอย่าง 2–4 สัปดาห์, ส่งออกปฏิทินไฟล์ <code>.ics</code> (Google/Apple Calendar) และเพิ่มแดชบอร์ดสถิติการอ่านรายเดือน</p>
+          </article>
         </div>
       </div>
     </section>
@@ -269,6 +296,14 @@
             </div>
           </div>
         </details>
+      </div>
+    </section>
+    <section class="resources" id="resources">
+      <div class="wrap section" data-reveal>
+        <h2>สื่อและเอกสารโครงงาน</h2>
+        <div class="resource-grid">
+          $report_card
+        </div>
       </div>
     </section>
   </main>

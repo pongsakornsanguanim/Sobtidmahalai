@@ -37,11 +37,12 @@
     <div class="deck-canvas">
       <!-- Left Column: Cross-Sliding Narrative Copy -->
       <div class="copy-stack" id="copy-stack">
+        <!-- Slide 0: Cover -->
         <section class="slide-copy" data-index="0" data-topic="หน้าแรก" data-badge="โครงงานคณิตศาสตร์และคอมพิวเตอร์">
           <p class="eyebrow">โครงงานคณิตศาสตร์และคอมพิวเตอร์</p>
           <h1>การจัดตารางอ่านหนังสือ<br>สอบเข้ามหาลัยรายสัปดาห์<br><span class="accent-line">ผ่านแชตบอต LINE</span></h1>
-          <p class="slide-note">Sobtidmahalai — ผู้ช่วยวางแผนอ่านหนังสืออัตโนมัติที่ปรับตารางตามเวลาว่างจริงของแต่ละวัน</p>
-          <p class="presenter-line">โดย นายพงศ์กร สงวนอิ่ม</p>
+          <p class="slide-note">Sobtidmahalai — ผสานแบบจำลองคณิตศาสตร์และปัญญาประดิษฐ์ ช่วยวางแผนอ่านหนังสืออัตโนมัติตามเวลาว่างจริงของแต่ละวัน</p>
+          <p class="presenter-line">โดย นายพงศ์กร สงวนอิ่ม • ม.5/1 โรงเรียนรัตนราษฎร์บำรุง</p>
           <div class="hero-cta-wrap">
             <button type="button" class="hero-cta" id="hero-start">
               <span class="cta-halo" aria-hidden="true"></span>
@@ -51,38 +52,95 @@
           </div>
         </section>
 
-        <section class="slide-copy" data-index="1" data-topic="ปัญหา" data-badge="แนวคิดหลัก">
-          <p class="eyebrow">ปัญหาที่โครงงานแก้</p>
+        <!-- Slide 1: บทที่ 1 ที่มาและความสำคัญ -->
+        <section class="slide-copy" data-index="1" data-topic="ที่มาฯ" data-badge="บทที่ 1 • ที่มาและความสำคัญ">
+          <p class="eyebrow">บทที่ 1 • ที่มาและความสำคัญ</p>
           <h2>รู้ว่าต้องอ่านอะไร<br>แต่จะอ่านตอนไหน?</h2>
-          <p class="slide-note">เวลาว่างแต่ละวันของนักเรียนไม่เท่ากัน การจัดสรรเวลาให้ครบทุกวิชาและสมดุลตามความยากจึงทำได้ยาก</p>
-          <p class="slide-note">แชตบอตจึงนำเป้าหมายรายวิชากับเวลาว่างจริงมาคำนวณเป็นแผนอ่านรายสัปดาห์ พร้อมแจ้งเวลาที่ต้องเพิ่มเมื่ออ่านไม่ครบตามเป้า</p>
+          <ul class="slide-points">
+            <li><strong>โจทย์จริงของเด็ก ม.ปลาย:</strong> ต้องอ่านหลายวิชาที่ความยากและน้ำหนักต่างกัน ทั้งที่เวลาว่างแต่ละวันไม่เท่ากัน</li>
+            <li><strong>ปัญหาการวางแผนเอง:</strong> เสียเวลาจัด วางวิชาหนักติดกันจนล้า และปรับตารางใหม่ยากเมื่อพลาดบางวัน</li>
+            <li><strong>เป้าหมายโครงงาน:</strong> สร้างแบบจำลองคณิตศาสตร์ร่วมกับแชตบอต LINE รับได้ทั้งแบบสอบถามและภาษาพูดไทย พร้อมแจ้งเตือนและจัดแผนใหม่ทันที</li>
+          </ul>
         </section>
 
-        <section class="slide-copy" data-index="2" data-topic="เริ่มจัดแผน" data-badge="LINE OA">
-          <p class="eyebrow">เริ่มจัดแผนใน LINE</p>
+        <!-- Slide 2: บทที่ 2 เอกสารและงานวิจัยที่เกี่ยวข้อง -->
+        <section class="slide-copy" data-index="2" data-topic="เอกสารฯ" data-badge="บทที่ 2 • เอกสารที่เกี่ยวข้อง">
+          <p class="eyebrow">บทที่ 2 • เอกสารและงานวิจัยที่เกี่ยวข้อง</p>
+          <h2>ทฤษฎีการเรียนรู้<br>ผสานคณิตและ AI</h2>
+          <ul class="slide-points">
+            <li><strong>กลยุทธ์การอ่าน</strong> (Dunlosky et al., 2013): แบ่งอ่านเป็นรอบย่อย 35–60 นาที สลับวิชาและพัก 10–20 นาที ลดความล้าทางปัญญา</li>
+            <li><strong>คณิตศาสตร์จัดตาราง</strong> (Marler &amp; Arora, 2004): การหาค่าเหมาะที่สุดตามลำดับพจนานุกรม และเลขคณิตเศษส่วนแม่นยำ <code>Fraction</code></li>
+            <li><strong>เทคโนโลยีระบบ:</strong> LINE Messaging API (<code>HMAC-SHA256</code> + Flex Carousel), OpenAI Structured Output (<code>JSON Schema</code>), Python, SQLite และ Render</li>
+          </ul>
+        </section>
+
+        <!-- Slide 3: การบูรณาการคณิตศาสตร์ -->
+        <section class="slide-copy" data-index="3" data-topic="คณิตศาสตร์" data-badge="บูรณาการคณิตศาสตร์ 7 บท">
+          <p class="eyebrow">การบูรณาการคณิตศาสตร์ ม.ปลาย</p>
+          <h2>7 บทเรียนคณิตศาสตร์<br>สู่<span class="accent-line">อัลกอริทึมจัดตาราง</span></h2>
+          <ul class="slide-points">
+            <li><strong>เซต &amp; ตรรกศาสตร์ (ม.4):</strong> แยกเซต <code>heavy, focus ⊆ S</code>, ตัดช่วงไม่ว่างด้วยผลต่างเซต <code>A − B</code> และตรวจเงื่อนไขซ้อนทับ/วิชาหนักติดกัน</li>
+            <li><strong>จำนวนจริง &amp; ฟังก์ชัน (ม.4):</strong> ใช้ <code>Fraction</code> คำนวณลำดับความสำคัญพลวัต <code>Pᵢ = wᵢ × (rᵢ/gᵢ)</code> โดย <code>wᵢ ∈ {1, 2, 4, 5}</code></li>
+            <li><strong>หลักการนับ (ม.5) &amp; Optimization:</strong> กฎการคูณสร้าง <strong>80 รูปแบบ</strong> แล้วคัดแผนที่ดีที่สุดด้วยคะแนน 6 มิติ + วิเคราะห์ผลด้วย<strong>สถิติ (ม.6)</strong></li>
+          </ul>
+        </section>
+
+        <!-- Slide 4: บทที่ 3 วิธีการดำเนินการ -->
+        <section class="slide-copy" data-index="4" data-topic="วิธีดำเนินงาน" data-badge="บทที่ 3 • วิธีการดำเนินการ">
+          <p class="eyebrow">บทที่ 3 • วิธีการดำเนินการ</p>
+          <h2>สถาปัตยกรรม Hybrid<br>AI + คณิตศาสตร์</h2>
+          <ul class="slide-points">
+            <li><strong>รับข้อมูล 2 รูปแบบ:</strong> ตอบแบบสอบถามทีละขั้น หรือพิมพ์ภาษาไทยยาวได้ถึง 4,000 ตัวอักษร ให้ AI สกัดเป็น JSON โดยห้ามคาดเดาความยาก</li>
+            <li><strong>ตัวแปลงเวลาภาษาไทย:</strong> แปลงคำพูด เช่น “บ่าย 2–4”, “1 ทุ่ม” และตัดช่วงกินข้าวด้วย Regex</li>
+            <li><strong>จัดเก็บ &amp; แจ้งเตือนอัตโนมัติ:</strong> SQLite 4 ตาราง ส่งสรุปเช้า 07:00 น., เตือนก่อนอ่าน 10 นาที, บันทึกเวลาจริง และกด <strong>จัดแผนใหม่ (Replan)</strong> ได้ทันที</li>
+          </ul>
+        </section>
+
+        <!-- Slide 5: ตัวอย่างการใช้งาน 1 (เริ่มจัดแผน) -->
+        <section class="slide-copy" data-index="5" data-topic="เริ่มจัดแผน" data-badge="ตัวอย่างจริง • รับข้อมูล">
+          <p class="eyebrow">ตัวอย่างการใช้งานจริง • ขั้นที่ 1</p>
           <h2>บอกเป้าหมาย<br>ด้วยภาษาที่ใช้จริง</h2>
-          <p class="slide-note">ผู้ใช้สามารถเลือกตอบแบบสอบถามทีละขั้น หรือพิมพ์ชื่อวิชา เวลาที่อยากอ่าน และช่วงเวลาว่างทั้งหมดในข้อความเดียว</p>
-          <p class="slide-note">ระบบจะช่วยดึงข้อมูลสำคัญและถามระดับความยากเพิ่มเติมเพื่อให้จัดลำดับได้อย่างเหมาะสม</p>
+          <p class="slide-note">ผู้ใช้เลือกตอบแบบสอบถามทีละขั้น หรือพิมพ์เป้าหมายรายวิชา วิชาที่เน้น และช่วงเวลาว่างทั้งหมดในข้อความเดียวผ่าน LINE</p>
+          <p class="slide-note">AI สกัดข้อมูลตาม JSON Schema แล้วถามกลับเฉพาะส่วนที่ขาด เช่น ระดับความยาก เพื่อไม่ให้คาดเดาแทนผู้ใช้</p>
         </section>
 
-        <section class="slide-copy" data-index="3" data-topic="ตรวจแผน" data-badge="ตรวจสอบก่อนสร้าง">
-          <p class="eyebrow">ตรวจแผนก่อนสร้างตาราง</p>
+        <!-- Slide 6: ตัวอย่างการใช้งาน 2 (ตรวจแผน) -->
+        <section class="slide-copy" data-index="6" data-topic="ตรวจแผน" data-badge="ตัวอย่างจริง • ตรวจสอบ">
+          <p class="eyebrow">ตัวอย่างการใช้งานจริง • ขั้นที่ 2</p>
           <h2>คณิต 60 นาที<br>ชีววิทยา 90 นาที</h2>
-          <p class="slide-note">ก่อนสร้างตารางจริง บอตจะสรุปรายวิชา ระดับความยาก ช่วงเวลาว่าง และโน้ตสำคัญประจำสัปดาห์ให้ตรวจสอบและแก้ไขได้ทันที</p>
-          <p class="slide-note">มั่นใจได้ว่าแผนที่สร้างตรงกับความต้องการและพร้อมใช้งานจริง</p>
+          <p class="slide-note">ก่อนคำนวณตาราง บอตสรุปรายวิชา ระดับความยาก วิชาที่เน้น ช่วงเวลาว่าง และโน้ตประจำสัปดาห์ให้ตรวจสอบและแก้ไขได้ทันที</p>
+          <p class="slide-note">กรณีนี้ชีววิทยาเป็นทั้งวิชาหนักและวิชาที่เน้น จึงได้ค่าน้ำหนักสูงสุด <code>w = 2 + 3 = 5</code></p>
         </section>
 
-        <section class="slide-copy" data-index="4" data-topic="ผลลัพธ์" data-badge="150 นาที / 3 วัน">
-          <p class="eyebrow">ผลจากการใช้งานจริง</p>
+        <!-- Slide 7: ตัวอย่างการใช้งาน 3 (ผลลัพธ์ใน LINE) -->
+        <section class="slide-copy" data-index="7" data-topic="ผลใน LINE" data-badge="150 นาที / 3 วัน">
+          <p class="eyebrow">ตัวอย่างการใช้งานจริง • ขั้นที่ 3</p>
           <h2><span class="metric-em">150</span> นาที<br>ใน 3 วัน</h2>
-          <p class="slide-note">แสดงภาพรวมรายสัปดาห์พร้อมปัดดูช่วงเวลาอ่านรายวันอย่างละเอียด เช่น วิชาชีววิทยา วันจันทร์ เวลา 20:00–20:49 น.</p>
-          <p class="slide-note">ช่วยลดภาระการวางแผนและทำให้ลงมืออ่านหนังสือได้สม่ำเสมอขึ้น</p>
+          <p class="slide-note">ส่งผลลัพธ์เป็น Flex Message Carousel ดูภาพรวมทั้งสัปดาห์และปัดดูช่วงอ่านรายวัน เช่น ชีววิทยา วันจันทร์ เวลา 20:00–20:49 น.</p>
+          <p class="slide-note">หากเวลาว่างไม่พอ ระบบจะเฉลี่ยให้ทุกวิชาได้เริ่มอ่านก่อน พร้อมแจ้งจำนวนนาทีที่ต้องเพิ่มรายวิชาอย่างชัดเจน</p>
         </section>
 
-        <section class="slide-copy" data-index="5" data-topic="ผู้จัดทำ" data-badge="ขอบคุณครับ">
-          <p class="eyebrow">โครงงานคณิตศาสตร์และคอมพิวเตอร์</p>
-          <h2>ขอบคุณครับ</h2>
-          <p class="slide-note">จัดทำโดย นายพงศ์กร สงวนอิ่ม<br>แชตบอตช่วยจัดการเวลาอ่านหนังสือ — Sobtidmahalai</p>
+        <!-- Slide 8: บทที่ 4 ผลการดำเนินงาน -->
+        <section class="slide-copy" data-index="8" data-topic="ผลการทดสอบ" data-badge="บทที่ 4 • ผลการดำเนินงาน">
+          <p class="eyebrow">บทที่ 4 • ผลการดำเนินงาน</p>
+          <h2>แม่นยำ <span class="metric-em">100%</span><br>เร็วกว่า 0.1 วินาที</h2>
+          <ul class="slide-points">
+            <li><strong>แปลงเวลาภาษาไทย:</strong> ผ่านครบ <strong>10 / 10 กรณี (100%)</strong> ทั้งภาษาพูดไทย 24 ชม. และการดักจับเวลาย้อนกลับ</li>
+            <li><strong>ทดสอบอัลกอริทึม 4 สถานการณ์:</strong> จัดครบ 100% เมื่อเวลาพอ, ตัดช่วงไม่ว่างแม่นยำ และมี<strong>วิชาตกหล่น 0 วิชา</strong> แม้ในกรณีเวลาไม่พอ</li>
+            <li><strong>ความเร็วการประมวลผล:</strong> เฉลี่ยเพียง <strong>4.00 ms</strong> (2 วิชา) ถึง <strong>71.43 ms</strong> (สูงสุด 12 วิชา) รองรับการโต้ตอบทันที</li>
+          </ul>
+        </section>
+
+        <!-- Slide 9: บทที่ 5 การสรุปผลและข้อเสนอแนะ -->
+        <section class="slide-copy" data-index="9" data-topic="สรุปผล" data-badge="บทที่ 5 • สรุปผลและต่อยอด">
+          <p class="eyebrow">บทที่ 5 • สรุป อภิปรายผล และข้อเสนอแนะ</p>
+          <h2>สรุปผลและ<br><span class="accent-line">แนวทางต่อยอด</span></h2>
+          <ul class="slide-points">
+            <li><strong>จุดแข็งระบบ Hybrid:</strong> ให้ AI จัดการภาษาธรรมชาติ และให้คณิตศาสตร์เชิงกำหนดคำนวณตาราง ทำให้ผลแม่นยำ เสถียร และตรวจสอบซ้ำได้ทุกครั้ง</li>
+            <li><strong>ผลสำเร็จตามเป้า:</strong> พัฒนาแชตบอต LINE พร้อมแจ้งเตือน บันทึกเวลาอ่าน และจัดแผนใหม่ออนไลน์ได้ครบวงจร</li>
+            <li><strong>ต่อยอดในอนาคต:</strong> ทดลองกับกลุ่มตัวอย่าง 2–4 สัปดาห์, ส่งออกไฟล์ <code>.ics</code> เข้า Google/Apple Calendar และทำแดชบอร์ดสถิติรายเดือน</li>
+          </ul>
+          <p class="presenter-line">ขอบคุณครับ — นายพงศ์กร สงวนอิ่ม</p>
           <div class="hero-cta-wrap">
             <button type="button" class="hero-cta secondary-cta" id="hero-restart">
               <span class="cta-arrow" aria-hidden="true">←</span>
@@ -94,14 +152,14 @@
 
       <!-- Right Column: Persistent Match & Move Morphing Visual Stage -->
       <div class="visual-stage" id="visual-stage" aria-hidden="true">
-        <!-- Corner-Bracket Morphing Tag (inspired by [ Spain ] in reference) -->
+        <!-- Corner-Bracket Morphing Tag -->
         <div class="stage-badge" id="stage-badge">
           <span class="bracket">[</span>
           <span class="badge-text" id="badge-text">โครงงานคณิตศาสตร์และคอมพิวเตอร์</span>
           <span class="bracket">]</span>
         </div>
 
-        <!-- Prop 1: Weekly Planner Card (echoing Canva slide's แผนอ่านสัปดาห์นี้) -->
+        <!-- Prop 1: Weekly Planner Card (Slides 0, 1 bg, 7) -->
         <div class="prop prop-planner">
           <div class="planner-head">
             <img class="planner-logo" src="/presentation/logo.jpg" alt="" width="1024" height="1024">
@@ -139,26 +197,112 @@
           </div>
         </div>
 
-        <!-- Prop 2: Tilted Formula Cards (Slide 1) -->
+        <!-- Prop 2: Problem Formula Cards (Slide 1) -->
         <div class="prop prop-formula">
           <div class="formula-card f-1">
             <span class="f-tag">01</span>
-            <strong>เป้าหมายรายวิชา</strong>
-            <small>วิชาที่ต้องอ่าน • ระยะเวลา • ความยาก</small>
+            <strong>เป้าหมายรายวิชา (1–12 วิชา)</strong>
+            <small>นาทีที่ต้องอ่าน • ระดับความยาก • วิชาที่เน้น</small>
           </div>
           <div class="formula-card f-2">
             <span class="f-tag">+</span>
-            <strong>เวลาว่างแต่ละวัน</strong>
-            <small>ช่วงเวลาที่สะดวกจริงในแต่ละสัปดาห์</small>
+            <strong>เวลาว่างจริงแต่ละวัน</strong>
+            <small>เวลาว่างไม่เท่ากัน พร้อมตัดช่วงไม่ว่างระหว่างวัน</small>
           </div>
           <div class="formula-card f-3">
             <span class="f-tag">=</span>
-            <strong>แผนอ่านรายสัปดาห์</strong>
-            <small>ตารางอ่านที่ลงตัว พร้อมแจ้งเตือนเวลาขาด</small>
+            <strong>แผนอ่านรายสัปดาห์อัตโนมัติ</strong>
+            <small>แยกวิชาหนัก เตือนก่อนอ่าน และจัดแผนใหม่ได้ทันที</small>
           </div>
         </div>
 
-        <!-- Prop 3-7: Persistent Polaroid Stack (Match & Move across Slides 2, 3, 4) -->
+        <!-- Prop 3: Literature & Tech 2x2 Bento (Slide 2) -->
+        <div class="prop prop-literature">
+          <div class="lit-card l-1">
+            <span class="lit-num">2.1</span>
+            <strong>Distributed Practice</strong>
+            <small>แบ่งรอบอ่าน 35–60 นาที พัก 10–20 นาที และสลับวิชา (Interleaving)</small>
+          </div>
+          <div class="lit-card l-2">
+            <span class="lit-num">2.2</span>
+            <strong>Lexicographic + Fraction</strong>
+            <small>หาค่าเหมาะที่สุดหลายวัตถุประสงค์ ด้วยเศษส่วนแม่นยำไร้จุดทศนิยมคลาดเคลื่อน</small>
+          </div>
+          <div class="lit-card l-3">
+            <span class="lit-num">2.3</span>
+            <strong>LINE Messaging API</strong>
+            <small>Webhook ยืนยันลายเซ็น HMAC-SHA256 พร้อม Flex Carousel และ Quick Reply</small>
+          </div>
+          <div class="lit-card l-4">
+            <span class="lit-num">2.4</span>
+            <strong>AI Structured Output</strong>
+            <small>OpenAI Responses API + JSON Schema (strict) บน Python, SQLite และ Render</small>
+          </div>
+        </div>
+
+        <!-- Prop 4: Math Integration Model Board (Slide 3) -->
+        <div class="prop prop-math">
+          <div class="math-board-head">
+            <span>แบบจำลองคณิตศาสตร์</span>
+            <strong>plan(goals, heavy, free, locks)</strong>
+          </div>
+          <div class="math-eq-row">
+            <span class="eq-tag">ฟังก์ชันน้ำหนัก</span>
+            <code>wᵢ = (2 ถ้าหนัก, 1 ปกติ) + (3 ถ้าเน้น, 0)</code>
+          </div>
+          <div class="math-eq-row">
+            <span class="eq-tag">เศษส่วนแม่นยำ</span>
+            <code>Pᵢ = wᵢ × (rᵢ / gᵢ)   ∈ ℚ</code>
+          </div>
+          <div class="math-eq-row">
+            <span class="eq-tag">หลักการคูณ ม.5</span>
+            <code>4 × 5 × 2 × 2 = 80 รูปแบบเงื่อนไข</code>
+          </div>
+          <div class="math-eq-row eq-highlight">
+            <span class="eq-tag">Optimization 6 มิติ</span>
+            <code>min ( U , ∑ rᵢ , ∑ wᵢrᵢ , max(rᵢ/gᵢ) , H , S )</code>
+          </div>
+          <div class="math-pill-strip">
+            <span>เซต A−B</span>
+            <span>ตรรกศาสตร์</span>
+            <span>อสมการ</span>
+            <span>สถิติ</span>
+          </div>
+        </div>
+
+        <!-- Prop 5: System Methodology Pipeline (Slide 4) -->
+        <div class="prop prop-pipeline">
+          <div class="pipe-step s-1">
+            <span class="pipe-no">01</span>
+            <div>
+              <strong>รับข้อมูลจาก LINE OA</strong>
+              <small>โหมดแบบสอบถาม หรือพิมพ์ภาษาไทย + OpenAI JSON Schema</small>
+            </div>
+          </div>
+          <div class="pipe-step s-2">
+            <span class="pipe-no">02</span>
+            <div>
+              <strong>แปลงเวลา &amp; ตรวจสรุปแผน</strong>
+              <small>Regex ภาษาเวลาไทย ตัดช่วงไม่ว่าง และให้ผู้ใช้ยืนยันก่อนสร้าง</small>
+            </div>
+          </div>
+          <div class="pipe-step s-3">
+            <span class="pipe-no">03</span>
+            <div>
+              <strong>คำนวณตารางด้วย plan()</strong>
+              <small>จำลองครบ 80 รูปแบบ คัดแผนดีที่สุดตามลำดับพจนานุกรม 6 มิติ</small>
+            </div>
+          </div>
+          <div class="pipe-step s-4">
+            <span class="pipe-no">04</span>
+            <div>
+              <strong>SQLite + แจ้งเตือน &amp; Replan</strong>
+              <small>4 ตารางหลัก • เตือน 07:00 น. / ล่วงหน้า 10 นาที • จัดแผนใหม่ได้ทันที</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Props 6-10: Persistent Polaroid Stack (Match & Move across Slides 5, 6, 7) -->
         <figure class="prop polaroid p-start">
           <div class="polaroid-frame">
             <img src="/presentation/line-start.png" alt="เมนูเริ่มจัดแผนใน LINE">
@@ -194,24 +338,75 @@
           <figcaption>วันจันทร์ • ชีววิทยา 20:00–20:49</figcaption>
         </figure>
 
-        <!-- Prop 8: Closing Emblem (Slide 5) -->
+        <!-- Prop 11: Benchmark & Test Results Card (Slide 8) -->
+        <div class="prop prop-results">
+          <div class="kpi-strip">
+            <div class="kpi-box">
+              <strong>100%</strong>
+              <span>แปลงเวลาไทย 10/10</span>
+            </div>
+            <div class="kpi-box">
+              <strong>0 วิชา</strong>
+              <span>ตกหล่นทุกกรณี</span>
+            </div>
+            <div class="kpi-box kpi-accent">
+              <strong>71.43 ms</strong>
+              <span>สูงสุด 12 วิชา</span>
+            </div>
+          </div>
+          <div class="bench-chart">
+            <p class="bench-title">เวลาประมวลผลเฉลี่ยตามจำนวนรายวิชา (ตารางที่ 4.3)</p>
+            <div class="bench-row">
+              <span>2 วิชา</span>
+              <div class="bench-track"><i class="bench-fill" style="--bw: 6%"></i></div>
+              <b>4.00 ms</b>
+            </div>
+            <div class="bench-row">
+              <span>4 วิชา</span>
+              <div class="bench-track"><i class="bench-fill" style="--bw: 16%"></i></div>
+              <b>11.42 ms</b>
+            </div>
+            <div class="bench-row">
+              <span>6 วิชา</span>
+              <div class="bench-track"><i class="bench-fill" style="--bw: 35%"></i></div>
+              <b>24.73 ms</b>
+            </div>
+            <div class="bench-row">
+              <span>8 วิชา</span>
+              <div class="bench-track"><i class="bench-fill" style="--bw: 59%"></i></div>
+              <b>42.01 ms</b>
+            </div>
+            <div class="bench-row">
+              <span>12 วิชา</span>
+              <div class="bench-track"><i class="bench-fill bench-max" style="--bw: 100%"></i></div>
+              <b>71.43 ms</b>
+            </div>
+          </div>
+        </div>
+
+        <!-- Prop 12: Closing Emblem (Slide 9) -->
         <div class="prop prop-closing">
           <div class="closing-medallion">
             <img src="/presentation/logo.jpg" alt="โลโก้ Sobtidmahalai" width="1024" height="1024">
+          </div>
+          <div class="closing-chips">
+            <span>7 บทคณิตศาสตร์</span>
+            <span>80 รูปแบบ</span>
+            <span>&lt; 0.1 วินาที</span>
           </div>
           <p class="closing-caption">Sobtidmahalai</p>
         </div>
       </div>
     </div>
 
-    <!-- Bottom Persistent Web Pagination Chrome (← • • • •  ...  →) -->
+    <!-- Bottom Persistent Web Pagination Chrome -->
     <footer class="deck-footer">
       <div class="deck-nav-left">
         <button type="button" class="nav-arrow" id="prev-slide" aria-label="สไลด์ก่อนหน้า">←</button>
         <div class="deck-dots" id="deck-dots" role="tablist" aria-label="เลือกสไลด์"></div>
       </div>
       <div class="deck-nav-right">
-        <span class="slide-counter" id="slide-counter" aria-live="polite">01 / 06</span>
+        <span class="slide-counter" id="slide-counter" aria-live="polite">01 / 10</span>
         <button type="button" class="nav-arrow" id="next-slide" aria-label="สไลด์ถัดไป">→</button>
       </div>
     </footer>

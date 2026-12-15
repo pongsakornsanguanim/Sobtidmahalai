@@ -43,6 +43,9 @@ function updateIndicator() {
   if (!active || !indicator) return;
   indicator.style.width = `${active.offsetWidth}px`;
   indicator.style.transform = `translateX(${active.offsetLeft}px)`;
+  if (topics && topics.scrollWidth > topics.clientWidth) {
+    active.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }
 }
 
 function clearSpotlight() {

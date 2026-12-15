@@ -99,6 +99,49 @@ footer p { color: #fae4bf; margin-top: .6rem; }
 .nav-link { font-weight: 600; color: var(--dark); text-decoration: none; }
 .nav-link:hover { color: #934a32; text-decoration: underline; }
 .resource-grid { grid-template-columns: minmax(0, 34rem); }
+.overview { background: #faecd1; }
+.chapter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 2rem;
+}
+.chapter-card {
+  padding: 1.35rem 1.45rem;
+  border: 1px solid #d9a481;
+  border-radius: 1.05rem;
+  background: #fff;
+  display: grid;
+  gap: .55rem;
+  align-content: start;
+}
+.chapter-wide { grid-column: 1 / -1; background: #fcf0d7; }
+.chapter-tag {
+  display: inline-block;
+  width: fit-content;
+  padding: .2rem .65rem;
+  border-radius: 999px;
+  background: #faecd1;
+  border: 1px solid #e2b48d;
+  color: #934a32;
+  font-size: .82rem;
+  font-weight: 700;
+}
+.chapter-wide .chapter-tag { background: #934a32; border-color: #934a32; color: #fff9ed; }
+.chapter-card h3 { font-size: 1.18rem; color: var(--ink); line-height: 1.35; }
+.chapter-card p { color: var(--muted); font-size: .96rem; line-height: 1.68; }
+.chapter-card strong { color: var(--ink); }
+.chapter-card code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: .88em;
+  padding: .08rem .32rem;
+  border-radius: .32rem;
+  background: #faecd1;
+  color: var(--ink);
+}
+@media (max-width: 48rem) {
+  .chapter-grid { grid-template-columns: 1fr; }
+}
 .math-header {
   display: flex;
   align-items: flex-end;
