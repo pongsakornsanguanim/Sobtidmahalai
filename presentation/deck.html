@@ -86,13 +86,13 @@
         </section>
 
         <!-- Slide 4: บทที่ 3 วิธีการดำเนินการ -->
-        <section class="slide-copy" data-index="4" data-topic="วิธีดำเนินงาน" data-badge="บทที่ 3 • วิธีการดำเนินการ">
+        <section class="slide-copy" data-index="4" data-topic="วิธีดำเนินงาน" data-badge="บทที่ 3 • ขั้นตอนการพัฒนา">
           <p class="eyebrow">บทที่ 3 • วิธีการดำเนินการ</p>
-          <h2>สถาปัตยกรรม Hybrid<br>AI + คณิตศาสตร์</h2>
+          <h2>5 ขั้นตอนการพัฒนา<br><span class="accent-line">จากโมเดลสู่ระบบจริง</span></h2>
           <ul class="slide-points">
-            <li><strong>รับข้อมูล 2 รูปแบบ:</strong> ตอบแบบสอบถามทีละขั้น หรือพิมพ์ภาษาไทยยาวได้ถึง 4,000 ตัวอักษร ให้ AI สกัดเป็น JSON โดยห้ามคาดเดาความยาก</li>
-            <li><strong>ตัวแปลงเวลาภาษาไทย:</strong> แปลงคำพูด เช่น “บ่าย 2–4”, “1 ทุ่ม” และตัดช่วงกินข้าวด้วย Regex</li>
-            <li><strong>จัดเก็บ &amp; แจ้งเตือนอัตโนมัติ:</strong> SQLite 4 ตาราง ส่งสรุปเช้า 07:00 น., เตือนก่อนอ่าน 10 นาที, บันทึกเวลาจริง และกด <strong>จัดแผนใหม่ (Replan)</strong> ได้ทันที</li>
+            <li><strong>ออกแบบโมเดล &amp; พัฒนาอัลกอริทึม:</strong> วิเคราะห์ปัญหา กำหนดสมการคณิตศาสตร์ พัฒนาฟังก์ชัน <code>plan()</code> 80 รูปแบบ และตัวแปลงภาษาเวลาไทยด้วย Python</li>
+            <li><strong>ปูพื้นฐานข้อมูล &amp; วางระบบเซิร์ฟเวอร์:</strong> ออกแบบตาราง SQLite 4 ตาราง สร้าง Webhook Server แบบหลายเธรด พร้อมระบบยืนยันลายเซ็น <code>HMAC-SHA256</code></li>
+            <li><strong>เชื่อมต่อ LINE/AI, ทดสอบ &amp; Deploy:</strong> ผสาน LINE Flex Carousel, OpenAI JSON Schema, เธรดแจ้งเตือนอัตโนมัติ แล้วรันชุดทดสอบก่อนนำขึ้นคลาวด์ Render</li>
           </ul>
         </section>
 
@@ -161,39 +161,46 @@
 
         <!-- Prop 1: Weekly Planner Card (Slides 0, 1 bg, 7) -->
         <div class="prop prop-planner">
-          <div class="planner-head">
-            <img class="planner-logo" src="/presentation/logo.jpg" alt="" width="1024" height="1024">
-            <div>
-              <strong>แผนอ่านสัปดาห์นี้</strong>
-              <span>Sobtidmahalai Bot</span>
-            </div>
-          </div>
-          <div class="planner-rows">
-            <div class="planner-row">
-              <span>จันทร์</span>
-              <div class="bar-track">
-                <i class="bar bar-primary" style="--w: 62%"></i>
-                <i class="bar bar-accent" style="--w: 28%"></i>
+          <div class="planner-float-wrap">
+            <span class="float-pill fp-1">80 รูปแบบ</span>
+            <span class="float-pill fp-2">Fraction ℚ</span>
+            <span class="float-pill fp-3">LINE + AI</span>
+            <div class="planner-card-inner">
+              <div class="planner-head">
+                <img class="planner-logo" src="/presentation/logo.jpg" alt="" width="1024" height="1024">
+                <div>
+                  <strong>แผนอ่านสัปดาห์นี้</strong>
+                  <span>Sobtidmahalai Bot</span>
+                </div>
+              </div>
+              <div class="planner-rows">
+                <div class="planner-row">
+                  <span>จันทร์</span>
+                  <div class="bar-track">
+                    <i class="bar bar-primary" style="--w: 62%"></i>
+                    <i class="bar bar-accent" style="--w: 28%"></i>
+                  </div>
+                </div>
+                <div class="planner-row">
+                  <span>พุธ</span>
+                  <div class="bar-track">
+                    <i class="bar bar-primary" style="--w: 44%"></i>
+                    <i class="bar bar-accent" style="--w: 46%"></i>
+                  </div>
+                </div>
+                <div class="planner-row">
+                  <span>เสาร์</span>
+                  <div class="bar-track">
+                    <i class="bar bar-primary" style="--w: 74%"></i>
+                    <i class="bar bar-accent" style="--w: 20%"></i>
+                  </div>
+                </div>
+              </div>
+              <div class="planner-foot">
+                <span>คณิตศาสตร์ 60 น.</span>
+                <span>ชีววิทยา 90 น.</span>
               </div>
             </div>
-            <div class="planner-row">
-              <span>พุธ</span>
-              <div class="bar-track">
-                <i class="bar bar-primary" style="--w: 44%"></i>
-                <i class="bar bar-accent" style="--w: 46%"></i>
-              </div>
-            </div>
-            <div class="planner-row">
-              <span>เสาร์</span>
-              <div class="bar-track">
-                <i class="bar bar-primary" style="--w: 74%"></i>
-                <i class="bar bar-accent" style="--w: 20%"></i>
-              </div>
-            </div>
-          </div>
-          <div class="planner-foot">
-            <span>คณิตศาสตร์ 60 น.</span>
-            <span>ชีววิทยา 90 น.</span>
           </div>
         </div>
 
@@ -270,34 +277,41 @@
           </div>
         </div>
 
-        <!-- Prop 5: System Methodology Pipeline (Slide 4) -->
+        <!-- Prop 5: Project Implementation Steps (Slide 4) -->
         <div class="prop prop-pipeline">
           <div class="pipe-step s-1">
             <span class="pipe-no">01</span>
             <div>
-              <strong>รับข้อมูลจาก LINE OA</strong>
-              <small>โหมดแบบสอบถาม หรือพิมพ์ภาษาไทย + OpenAI JSON Schema</small>
+              <strong>วิเคราะห์ปัญหา &amp; ออกแบบโมเดลคณิตศาสตร์</strong>
+              <small>กำหนดตัวแปรน้ำหนัก wᵢ, เศษส่วน Pᵢ และเกณฑ์คะแนน 6 มิติ</small>
             </div>
           </div>
           <div class="pipe-step s-2">
             <span class="pipe-no">02</span>
             <div>
-              <strong>แปลงเวลา &amp; ตรวจสรุปแผน</strong>
-              <small>Regex ภาษาเวลาไทย ตัดช่วงไม่ว่าง และให้ผู้ใช้ยืนยันก่อนสร้าง</small>
+              <strong>พัฒนาอัลกอริทึม &amp; ตัวแปลงเวลาภาษาไทย</strong>
+              <small>เขียนฟังก์ชัน plan() 80 รูปแบบ และ Regex แปลงภาษาพูดไทย</small>
             </div>
           </div>
           <div class="pipe-step s-3">
             <span class="pipe-no">03</span>
             <div>
-              <strong>คำนวณตารางด้วย plan()</strong>
-              <small>จำลองครบ 80 รูปแบบ คัดแผนดีที่สุดตามลำดับพจนานุกรม 6 มิติ</small>
+              <strong>ปูพื้นฐานข้อมูล (SQLite) &amp; วางโครงสร้างระบบ</strong>
+              <small>สร้าง 4 ตารางหลัก + HTTP Webhook Server หลายเธรด + HMAC-SHA256</small>
             </div>
           </div>
           <div class="pipe-step s-4">
             <span class="pipe-no">04</span>
             <div>
-              <strong>SQLite + แจ้งเตือน &amp; Replan</strong>
-              <small>4 ตารางหลัก • เตือน 07:00 น. / ล่วงหน้า 10 นาที • จัดแผนใหม่ได้ทันที</small>
+              <strong>เชื่อมต่อ LINE OA, AI และระบบแจ้งเตือน</strong>
+              <small>ผสาน Flex Carousel, OpenAI JSON Schema, เตือนอัตโนมัติ และ Replan</small>
+            </div>
+          </div>
+          <div class="pipe-step s-5">
+            <span class="pipe-no">05</span>
+            <div>
+              <strong>ทดสอบประสิทธิภาพ &amp; ติดตั้งใช้งานจริง (Deploy)</strong>
+              <small>ทดสอบแปลงเวลา 10 กรณี + จัดตาราง 4 สถานการณ์ + โฮสต์บน Render</small>
             </div>
           </div>
         </div>
